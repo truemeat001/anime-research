@@ -1,0 +1,19 @@
+{
+  "name": "flux-2d-animation-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FLUX · 夜行信使 — 侧视 2D 骨骼动画、换装与离线导出",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "pack": "node tools/pack.cjs",
+    "test": "node tests/motion.cjs",
+    "test:page": "node tests/page.cjs",
+    "bake": "node tools/bake.cjs",
+    "video": "node tools/render.cjs",
+    "sound": "node tools/sound.cjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "playwright": "1.62.1"
+  }
+}

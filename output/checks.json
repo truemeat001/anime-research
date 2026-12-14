@@ -1,0 +1,67 @@
+{
+  "poses": 6192,
+  "clips": {
+    "flux/show": {
+      "samples": 1440,
+      "maxEndpointStep": 58.953
+    },
+    "flux/idle": {
+      "samples": 288,
+      "maxEndpointStep": 1.675
+    },
+    "flux/run": {
+      "samples": 216,
+      "maxEndpointStep": 46.374
+    },
+    "flux/flip": {
+      "samples": 288,
+      "maxEndpointStep": 47.888
+    },
+    "flux/dash": {
+      "samples": 288,
+      "maxEndpointStep": 57.898
+    },
+    "flux/custom": {
+      "samples": 288,
+      "maxEndpointStep": 43.557
+    },
+    "flux/salute": {
+      "samples": 288,
+      "maxEndpointStep": 12.406
+    },
+    "nox/show": {
+      "samples": 1440,
+      "maxEndpointStep": 58.953
+    },
+    "nox/idle": {
+      "samples": 288,
+      "maxEndpointStep": 1.675
+    },
+    "nox/run": {
+      "samples": 216,
+      "maxEndpointStep": 46.374
+    },
+    "nox/flip": {
+      "samples": 288,
+      "maxEndpointStep": 47.888
+    },
+    "nox/dash": {
+      "samples": 288,
+      "maxEndpointStep": 57.898
+    },
+    "nox/custom": {
+      "samples": 288,
+      "maxEndpointStep": 43.557
+    },
+    "nox/salute": {
+      "samples": 288,
+      "maxEndpointStep": 12.406
+    }
+  },
+  "sampleHz": 120,
+  "flatFootDrift": 3.637978807091713e-12,
+  "ikReachError": 0,
+  "penetration": 5.684341886080802e-14,
+  "maxLengthError": 1.1368683772161603e-13,
+  "maxLoopDelta": 0.00015741852206691153
+}

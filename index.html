@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d15">
+<title>FLUX · 夜行信使 | 2D 骨骼动画</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1><svg aria-hidden="true" viewBox="0 0 42 31" fill="currentColor"><path d="M0 0h10l10 15.5L10 31H0l10-15.5zM15 0h11l10 15.5L26 31H15l10-15.5z"/></svg><i>FLUX</i><span>夜行信使</span></h1>
+    <div class="utilities">
+      <button id="import" type="button" title="载入动作 JSON，或下载当前动作模板"><svg viewBox="0 0 24 24"><path d="M4 4h5M4 12h9M4 20h5M14 4h6M18 12h2M14 20h6"/><circle cx="11" cy="4" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="20" r="2"/></svg>动作文件</button>
+      <button id="art" type="button"><svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>原画与分件</button>
+      <button id="export" type="button" title="保存当前角色的透明 PNG"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>导出角色帧</button>
+    </div>
+  </header>
+  <section id="player" aria-label="动画播放器">
+    <div id="stage">
+      <canvas id="view" width="1600" height="900" aria-label="狐面信使在夜色中的天桥上奔跑，蓄势空翻并加速滑行"></canvas>
+      <div class="hud"><span id="chapter">01</span><b id="phase">蓄势</b></div>
+      <div id="modes" class="glass">
+        <button type="button" id="bones" aria-pressed="false" title="显示关节和脚部 IK 目标 (B)"><svg viewBox="0 0 24 24"><circle cx="6" cy="17.5" r="3.5"/><circle cx="18" cy="6.5" r="3.5"/><path d="M6.5 14l8-8m-5 12 8-8"/></svg>骨骼</button>
+        <button type="button" id="clean" aria-pressed="false" title="切换为固定镜头，移除场景和光效 (C)"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18"/></svg>净场</button>
+      </div>
+      <div id="legend" hidden><span>近侧</span><span>远侧</span><span>躯干</span><span>围巾</span><span>◇ 脚踝目标</span></div>
+      <div id="loading">正在装配角色…</div>
+    </div>
+    <div class="controls">
+      <div class="timeline"><div class="rail"><div id="progress"></div><div id="dots"></div></div>
+        <input id="time" type="range" min="0" max="12" step="any" value="0" aria-label="播放位置">
+      </div>
+      <div class="bar">
+        <button type="button" id="play" aria-label="暂停" title="播放或暂停 (空格)"><svg viewBox="0 0 24 24" class="pause"><path d="M5 3h5v18H5zm9 0h5v18h-5z"/></svg><svg viewBox="0 0 24 24" class="start"><path d="M5 2l16 10L5 22z"/></svg></button>
+        <button type="button" id="prev" aria-label="上一帧" title="上一帧 (←)"><svg viewBox="0 0 24 24"><path d="M5 5v14m14 0L8 12l11-7z"/></svg></button>
+        <button type="button" id="next" aria-label="下一帧" title="下一帧 (→)"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 19l11-7L5 5z"/></svg></button>
+        <div class="clock"><b id="elapsed">00.00</b> / <span id="duration">12.00 s</span></div>
+        <div class="spacer"></div>
+        <label class="rates" title="播放速度"><select id="rate" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option></select></label>
+        <button id="sound" type="button" aria-pressed="false" aria-label="配乐" title="完整演出配乐 (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="off" d="M16 9l6 6m0-6-6 6"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+        <button id="full" type="button" aria-label="全屏" title="进入或退出全屏 (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <div class="switches">
+    <div id="skins" role="group" aria-label="切换角色">
+      <button type="button" data-skin="flux" aria-pressed="true">狐面</button>
+      <button type="button" data-skin="nox" aria-pressed="false">鸦羽</button>
+    </div>
+    <nav id="clips" aria-label="切换动作"></nav>
+  </div>
+  <div id="note" role="status" hidden></div>
+</main>
+<dialog id="materials">
+  <div class="panelhead"><h2>角色设计与分件</h2><button type="button" id="close" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div class="artgrid">
+    <figure><div class="artbox"><img id="concept" alt="FLUX 狐面信使角色设定图"><canvas id="assembled" width="1000" height="1000" hidden></canvas></div><figcaption id="caption"><strong>01　角色原画</strong>固定头盔、袖标、鞋底和围巾的轮廓与配色。</figcaption></figure>
+    <figure><div class="artbox"><canvas id="parts" width="1254" height="1254" aria-label="九个部件的关节与轴线"></canvas></div><figcaption><strong>02　分件与锚点</strong>青点标记旋转中心，黄色线段连接两端关节。</figcaption></figure>
+  </div>
+  <p>同一组手脚分件用于近侧与远侧，远侧叠加冷色阴影。两条围巾共用一个分件，由 9 节和 8 节骨链分别驱动。</p>
+</dialog>
+<dialog id="motionFile">
+  <div class="panelhead"><h2>自定义动作</h2><button type="button" id="exit" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <p>下载关键帧模板，编辑动作名、时长和姿势后载入 JSON。新动作会替换最后一个动作按钮，两个角色都能使用。刷新页面会恢复默认动作。</p>
+  <p id="fileError" role="alert" hidden></p>
+  <div class="choices"><button type="button" id="template">下载当前动作模板</button><button type="button" id="browse">载入 JSON</button></div>
+  <input type="file" id="motion" accept=".json,application/json" hidden>
+</dialog>
+<audio id="track" preload="none" loop></audio>
+<script src="src/rig.js"></script>
+<script src="src/custom.js"></script>
+<script src="src/motion.js"></script>
+<script src="src/draw.js"></script>
+<script src="src/scene.js"></script>
+<script src="src/ui.js"></script>
+</body></html>
