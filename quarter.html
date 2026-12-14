@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d15">
+<title>FLUX · 逐影 | 3/4 视角</title>
+<link rel="stylesheet" href="src/style.css">
+<style>
+#atlas{display:block;width:min(82vw,69vh);height:auto;margin:12px auto 0;background:#25384d;border-radius:8px}
+#material{width:fit-content}
+nav button[aria-current=true]{background:#ff784d}
+nav button:first-child:after{display:none}nav button:first-child{margin-right:0}
+#clips{display:flex;flex-wrap:wrap;margin-top:16px}
+#clips small{color:#7991ab;font:13px Consolas,monospace;letter-spacing:.03em;margin-right:14px}
+#quarterIcon{font-weight:750;font-size:15px;color:#ff8259;letter-spacing:0;white-space:nowrap}
+@media(max-width:720px){#clips small{display:none}#clips button{font-size:12px;padding:0 9px}#quarterIcon{display:inline;font-size:13px;margin-left:10px;padding-left:10px}.hud{top:15%}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1><svg aria-hidden="true" viewBox="0 0 42 31" fill="currentColor"><path d="M0 0h10l10 15.5L10 31H0l10-15.5zM15 0h11l10 15.5L26 31H15l10-15.5z"/></svg><i>FLUX</i><span>逐影</span><span id="quarterIcon">3/4 视角</span></h1>
+<div class="utilities">
+<button id="showAtlas"><svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>分件图</button>
+<button id="export" title="保存透明 PNG"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>导出角色帧</button>
+</div>
+</header>
+<section id="player" aria-label="3/4 视角动作演示">
+<div id="stage">
+<canvas id="view" width="1600" height="900" aria-label="狐面信使迎向镜头斜跑，腾空后滑步制动"></canvas>
+<div class="hud"><span id="chapter">01</span><b id="phase">蓄势</b></div>
+<div class="glass">
+<button id="bones" aria-pressed="false" title="叠加骨骼 (B)"><svg viewBox="0 0 24 24"><circle cx="6" cy="17.5" r="3.5"/><circle cx="18" cy="6.5" r="3.5"/><path d="M6.5 14l8-8m-5 12 8-8"/></svg>骨骼</button>
+<button id="studio" aria-pressed="false" title="隐藏场景与光效 (C)"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18"/></svg>净场</button>
+</div>
+<div id="legend" hidden><span>近侧</span><span>远侧</span><span>躯干</span><span>围巾</span></div>
+<div id="loading">正在装配角色…</div>
+</div>
+<div class="controls">
+<div class="timeline"><div class="rail"><div id="progress"></div><div id="dots"></div></div>
+<input id="time" type="range" min="0" max="7.2" step="any" value="0" aria-label="播放位置"></div>
+<div class="bar">
+<button id="play" aria-label="暂停" title="播放或暂停 (空格)"><svg viewBox="0 0 24 24" class="pause"><path d="M5 3h5v18H5zm9 0h5v18h-5z"/></svg><svg viewBox="0 0 24 24" class="start"><path d="M5 2l16 10L5 22z"/></svg></button>
+<button id="prev" aria-label="上一帧" title="上一帧 (←)"><svg viewBox="0 0 24 24"><path d="M5 5v14m14 0L8 12l11-7z"/></svg></button>
+<button id="next" aria-label="下一帧" title="下一帧 (→)"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 19l11-7L5 5z"/></svg></button>
+<div class="clock"><b id="elapsed">00.00</b> / 07.20 s</div><div class="spacer"></div>
+<label class="rates"><select id="rate" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option></select></label>
+<button id="sound" aria-pressed="false" aria-label="配乐" title="切换配乐 (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="off" d="M16 9l6 6m0-6-6 6"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="full" aria-label="全屏" title="全屏 (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+</div></div></section>
+<nav id="clips" aria-label="跳到对应动作"><small>跳转动作</small></nav>
+<div id="note" hidden role="status"></div>
+</main>
+<dialog id="material"><div class="panelhead"><h2>3/4 视角分件</h2><button id="close">关闭</button></div>
+<img id="atlas" alt="头、躯干、骨盆、围巾，及两侧各六个肢体分件"><p>16 个图块独立绑定。双臂和双腿各有近侧与远侧图，脚尖朝向和缩短程度不同。</p></dialog>
+<audio id="track" loop preload="none"></audio>
+<script src="src/rig.js"></script>
+<script src="src/custom.js"></script>
+<script src="src/motion.js"></script>
+<script src="src/draw.js"></script>
+<script src="src/quarter.js"></script>
+<script src="src/quarter-scene.js"></script>
+<script src="src/quarter-player.js"></script>
+</body></html>

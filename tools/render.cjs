@@ -1,25 +1,27 @@
-// Usage: node tools/render.cjs [show|run|idle|flip|dash|custom] [stage|bones|clean|alpha|study]
+// Usage: node tools/render.cjs [show|run|idle|flip|dash|custom|quarter] [stage|bones|clean|alpha|study]
 const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process');
 const {once}=require('node:events');
 const {F,createCanvas,load,save}=require('./lib.cjs');
 const [id='show',mode='stage']=process.argv.slice(2);
-if(!Object.hasOwn(F.clips,id)||!['stage','bones','clean','alpha','study'].includes(mode))throw Error('Invalid clip or rendering mode');
+const quarter=id==='quarter';
+if((!quarter&&!Object.hasOwn(F.clips,id))||!['stage','bones','clean','alpha','study'].includes(mode)||quarter&&mode==='study')throw Error('Invalid clip or rendering mode');
+const QLib=quarter?require('./quarter-lib.cjs'):null;
 const {studyAssets,study}=require('./study.cjs');
 const fps=+(process.env.FPS||60), width=+(process.env.WIDTH||1920), height=width*9/16;
-const sound=mode==='stage'&&id==='show',alpha=mode==='alpha';
+const sound=mode==='stage'&&(id==='show'||quarter),alpha=mode==='alpha';
 const w=Number(process.env.SUPER||1.5)*width,h=w*9/16;
 if(![w,h,width,height].every(x=>x>0&&x%2===0)||!(fps>0))throw Error('Use even output sizes and positive fps');
 const dir='.local/imageio_ffmpeg/binaries';
 const bundled=fs.existsSync(dir)&&fs.readdirSync(dir).find(f=>/^ffmpeg-.*\.exe$/.test(f));
 const ff=process.env.FFMPEG||(bundled?path.resolve(dir,bundled):'ffmpeg');
 async function main(){
- const assets=mode==='study'?await studyAssets():await load(),canvas=createCanvas(w,h),g=canvas.getContext('2d');
- const prefix='output/'+F.skin.id.toUpperCase();
+ const assets=quarter?await QLib.loadQ():mode==='study'?await studyAssets():await load(),canvas=createCanvas(w,h),g=canvas.getContext('2d');
+ const prefix='output/'+(quarter?'FLUX':F.skin.id.toUpperCase());
  const name=prefix+(id==='show'?'':'-'+id)+(mode==='stage'?'':'-'+mode)+(alpha?'.mov':'.mp4');
  fs.mkdirSync('output',{recursive:true});
- const n=Math.round(fps*F.clips[id].seconds);
+ const n=Math.round(fps*(quarter?F.Q.duration:F.clips[id].seconds));
  const encoder=spawn(ff,['-loglevel','error','-y','-f','rawvideo','-pixel_format','rgba','-video_size',w+'x'+h,
-   '-framerate',String(fps),'-i','pipe:0',...(sound?['-i','assets/pulse.wav','-c:a','aac','-b:a','192k']:[]),
+   '-framerate',String(fps),'-i','pipe:0',...(sound?['-i',quarter?'assets/eclipse.wav':'assets/pulse.wav','-c:a','aac','-b:a','192k']:[]),
    '-vf','scale='+width+':'+height+':flags=lanczos:out_color_matrix=bt709',
    ...(alpha?['-c:v','prores_ks','-profile:v','4','-pix_fmt','yuva444p10le']:
    ['-c:v','libx264','-crf','16','-preset','fast','-pix_fmt','yuv420p','-colorspace','bt709','-color_trc','bt709','-color_primaries','bt709','-movflags','+faststart']),name],
@@ -28,14 +30,21 @@ async function main(){
  encoder.stdin.on('error',err=>{throw err});
  for(let i=0;i<n;i++){
    const t=i/fps;
-   if(mode==='study'){
+   if(quarter&&!alpha){
+     F.Q.render(g,assets,t,{studio:mode!=='stage',bones:mode==='bones'});
+   }else if(mode==='study'){
      study(g,assets,id,t);
      if(i===Math.round(2.935*fps)&&id==='show')save(canvas,'output/FLUX-study.png');
    }else if(alpha){
      g.clearRect(0,0,w,h);g.save();g.scale(w/1600,h/900);g.translate(800,805);g.scale(.85,.85);
-     const p=F.sample(id,t);F.drawActor(g,assets.mats,F.solve(p),p);g.restore();
+     if(quarter){
+       const p=F.Q.sample(t);F.Q.actor(g,assets.mats,p,F.Q.solve(p),{light:false});
+     }else{
+       const p=F.sample(id,t);F.drawActor(g,assets.mats,F.solve(p),p);
+     }
+     g.restore();
    } else F.render(g,assets,id,t,{clean:mode!=='stage',bones:mode==='bones'});
-   if(sound&&i===Math.round(fps*2.935))save(canvas,prefix+'.png');
+   if(sound&&i===Math.round(fps*(quarter?4.28:2.935)))save(canvas,prefix+(quarter?'-quarter':'')+'.png');
    const pixels=alpha?g.getImageData(0,0,w,h).data:canvas.data();
    if(!encoder.stdin.write(pixels))await once(encoder.stdin,'drain');
    if(i%fps===0)console.log(i+'/'+n);

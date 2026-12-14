@@ -1,6 +1,16 @@
 # FLUX · 夜行信使
 
-从原创角色图制作一套侧视 2D 骨骼动画。同一套动作可以给狐面 FLUX 和鸦羽 NOX 使用。
+用原创角色演示两种 2D 骨骼动画制作方法。侧视版用于复用动作和换装，3/4 视角版展示向镜头斜跑、透视缩短与前后遮挡。
+
+## 3/4 视角 · 逐影
+
+[观看成片](output/FLUX-quarter.mp4) · [离线播放器](output/FLUX-quarter.html) · [制作说明与提示词](docs/quarter.md)
+
+下载 `output/FLUX-quarter.html` 后可直接双击打开。建议在 4.28 秒暂停，切换骨骼与净场，检查抬膝和前后腿的投影。全片 7.2 秒，1080p，60 fps。
+
+![FLUX 迎面跨步](output/FLUX-quarter.png)
+
+## 侧视角 · 夜行信使
 
 [播放成片](output/FLUX.mp4) · [离线互动演示](output/FLUX.html) · [三栏骨骼对照](output/FLUX-study.mp4) · [制作手册与资料来源](docs/pipeline.md)
 
