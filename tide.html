@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050f17">
+<title>潮汐之心 · TIDEMAKER</title>
+<style>
+:root{color-scheme:dark;--ink:#edf6f6;--dim:#95b1bd;--gold:#f2ce89;--cyan:#73e0da;--vermilion:#f57251;--edge:#284550;--panel:#0c202c;font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#050f17;color:var(--ink)}
+*{box-sizing:border-box}
+body,h1{margin:0}
+body{display:flex;min-height:100vh;min-height:100dvh;justify-content:center;align-items:center;background:radial-gradient(ellipse at 43% -15%,#17445170,transparent 69%),linear-gradient(#081921,#050c14)}
+main{width:min(94vw,1480px,max(740px,calc((100dvh - 225px)*16/9)));padding:18px 0 22px}
+[hidden]{display:none!important}
+header,h1,.brand,.actions,.toolbar,.progress,.speed,button,nav{display:flex;align-items:center}
+header{justify-content:space-between;gap:8px;margin-bottom:15px}
+.brand{gap:13px}
+.brand>svg{width:42px;height:48px;color:var(--gold)}
+h1{font:600 28px/1.2 Georgia,"Noto Serif CJK SC","Songti SC",SimSun,serif;letter-spacing:.13em;white-space:nowrap;color:#fff4d9}
+.subtitle{display:block;font:600 10px/1.55 "Segoe UI",Arial,sans-serif;letter-spacing:.31em;color:var(--gold);padding-left:1px}
+.actions{gap:5px}
+button,select{background:none;color:inherit;appearance:none;border:0;font:inherit;cursor:pointer;border-radius:6px}
+button{justify-content:center;padding:0 11px;min-height:38px;gap:7px;font-size:14px;white-space:nowrap;transition:background .15s,color .15s}
+button svg,.speed svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+button:focus-visible,input:focus-visible,select:focus-visible,#stage:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button:hover,.speed:hover{background:#93dfe61a;color:#f5fffd}
+button[aria-pressed="true"]{background:#50f1e415;color:var(--cyan)}
+.actions button{font-size:13px;color:#c7e2e8}
+.actions button[aria-pressed="true"]{color:var(--cyan);box-shadow:inset 0 0 0 1px #52d7d663}
+.actions button svg{width:17px}
+#export{margin-left:10px;color:var(--gold);border:1px solid #93784899;background:#efcb8410}
+#export:hover{background:#efcb8424}
+#player{overflow:hidden;background:var(--panel);border-radius:10px;box-shadow:0 0 0 1px var(--edge),0 22px 65px #02060980}
+#stage{width:100%;aspect-ratio:16/9;position:relative;cursor:pointer}
+canvas{display:block;width:100%;height:100%}
+#loading{display:grid;place-items:center;position:absolute;inset:0;background:#091821;color:var(--dim);font-size:14px;line-height:1.6;padding:20px;text-align:center}
+#player:fullscreen{display:flex;justify-content:center;flex-direction:column;padding:0 max(0px,calc((100vw - (100vh - 82px)*16/9)/2));background:#02090e;border-radius:0}
+.controls{padding:0 18px 9px}
+.progress{height:26px;position:relative;margin:0 7px}
+.track{position:relative;width:100%;height:4px;background:#32515c;border-radius:4px;pointer-events:none}
+#played{position:relative;height:100%;border-radius:4px;width:0;background:linear-gradient(90deg,#4bbfbd,var(--gold))}
+#played:after{content:"";position:absolute;right:-6px;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--vermilion);box-shadow:0 0 0 2px #15252f,0 0 14px #fa6a5060;z-index:1}
+#ticks i{position:absolute;top:-2px;width:2px;height:8px;background:#e8f8f5a1}
+#time{opacity:0;margin:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:pan-y}
+.progress:has(:focus-visible) .track{outline:2px solid var(--cyan);outline-offset:3px}
+.toolbar{gap:3px}
+.toolbar button{min-width:38px;padding:0 8px}
+#play{background:var(--gold);color:#0b1d26;border-radius:50%;margin-right:6px}
+#play:hover{background:#ffe5af}
+#play svg{fill:currentColor;stroke:none;width:18px;height:18px}
+#player.playing .start,#player:not(.playing) .pause,#sound[aria-pressed="true"] .mute,#sound[aria-pressed="false"] .wave{display:none}
+.clock,#frames,.speed,nav small{font:14px/1.2 Consolas,"SFMono-Regular","Courier New",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock{margin-left:10px;color:var(--dim)}
+.clock b{font-weight:500;color:var(--ink)}
+#frames{color:var(--dim);font-size:12px;border-left:1px solid #395561;margin-left:11px;padding:2px 0 2px 14px}
+.spacer{flex:1}
+.speed{position:relative;border-radius:5px}
+.speed select{padding:10px 24px 10px 10px;min-height:36px}
+.speed option{background:#112734}
+.speed svg{width:13px;height:12px;pointer-events:none;position:absolute;right:6px;color:var(--dim)}
+nav{margin-top:17px;gap:5px}
+nav button{flex:1;min-width:0;min-height:55px;gap:4px;flex-direction:column;font-size:14px;color:#bdd2da;letter-spacing:.04em}
+nav small{font-size:12px;color:#7396a5;letter-spacing:0}
+nav button[aria-current="true"]{background:#65ced611;color:var(--gold)}
+nav button[aria-current="true"] small{color:var(--cyan)}
+nav button[aria-current="true"] span{position:relative}
+nav button[aria-current="true"] span:before{content:"";position:absolute;left:-13px;top:calc(50% - 3px);width:6px;height:6px;background:var(--vermilion);transform:rotate(45deg)}
+#notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#e5f9f7;color:#0b2430;font-size:14px;padding:11px 16px;border-radius:7px;width:max-content;max-width:92vw;box-shadow:0 8px 26px #00151f66}
+@media(max-height:720px) and (min-width:761px){main{padding:10px 0;width:min(95vw,max(650px,calc((100dvh - 191px)*16/9)))}header{margin-bottom:9px}nav{margin-top:9px}nav button{min-height:46px}}
+@media(max-width:760px){
+  main{width:96vw}header{margin:0 4px 12px}.brand{gap:8px}.brand>svg{width:29px;height:38px}
+  h1{font-size:22px}.subtitle{font-size:8px;letter-spacing:.29em}.actions{gap:3px}.actions button{font-size:12px;padding:0 7px;gap:4px;min-height:36px}
+  #export{margin-left:3px}.controls{padding:0 7px 7px}.progress{height:25px}.toolbar{gap:1px}
+  .toolbar button{min-width:33px;min-height:33px;padding:0 6px}.toolbar button svg{width:18px;height:18px}
+  #play{margin-right:1px}.clock,.speed{font-size:12px}.clock{margin-left:4px}#frames{display:none}
+  .speed select{padding:7px 16px 7px 4px}.speed svg{right:2px;width:11px}
+  nav{margin-top:12px;gap:3px}nav button{font-size:13px;min-height:52px;padding:0 5px}nav small{font-size:11px}#player{border-radius:7px}
+}
+@media(max-width:560px){
+  .actions button svg{display:none}.actions button{padding:0 8px}#export span{display:none}
+  nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button:first-child{grid-row:span 2;min-height:100%}
+  nav button[aria-current="true"] span:before{left:-10px}nav button{min-height:50px}
+}
+@media(max-width:380px){
+  .brand>svg{display:none}.toolbar button{min-width:29px;min-height:29px;padding:0 5px}.clock{font-size:11px}.clock .unit{display:none}
+  .actions button{padding:0 5px}h1{font-size:20px}.speed select{font-size:11px}#play{margin:0}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 44 50" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5 24A17 17 0 0 1 39 24M9 21A13 13 0 0 1 19 11" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M22 11l6 10-6 8-6-8z" fill="#f57251"/>
+      <path d="M2 25c10-4 13 8 20 8s10-12 20-8M5 31c7-2 11 8 17 8s10-10 17-8" stroke="#74e1da" stroke-width="2.2"/>
+      <path d="M12 38l10 7 10-7" stroke="currentColor" stroke-width="1.8"/>
+    </svg>
+    <div><h1>潮汐之心</h1><span class="subtitle" lang="en">TIDEMAKER</span></div>
+  </div>
+  <div class="actions">
+    <button id="bones" aria-pressed="false" title="切换骨骼 B"><svg viewBox="0 0 24 24"><circle cx="6" cy="17.5" r="3.5"/><circle cx="18" cy="6.5" r="3.5"/><path d="M6.5 14l8-8m-5 12 8-8"/></svg>骨骼</button>
+    <button id="clean" aria-pressed="false" title="切换净场 C"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18"/></svg>净场</button>
+    <button id="export" aria-label="导出透明 PNG" title="下载当前角色帧的透明 PNG"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>导出<span>透明</span> PNG</button>
+  </div>
+</header>
+<section id="player" class="playing" aria-label="潮汐之心动画播放器">
+  <div id="stage"><canvas id="view" width="1600" height="900" aria-label="深海守护巨灵苏醒、横挥、蓄潮、触地并回归宁静"></canvas>
+    <div id="loading" role="status">正在载入潮池…</div>
+  </div>
+  <div class="controls">
+    <div class="progress"><div class="track"><div id="played"></div><div id="ticks"></div></div>
+      <input id="time" type="range" aria-label="动画帧" min="0" max="719" step="1" value="0">
+    </div>
+    <div class="toolbar">
+      <button id="play" aria-label="暂停" title="播放或暂停 · 空格"><svg class="start" viewBox="0 0 24 24"><path d="M6 2l16 10L6 22z"/></svg><svg class="pause" viewBox="0 0 24 24"><path d="M5 3h5v18H5zm9 0h5v18h-5z"/></svg></button>
+      <button id="prev" aria-label="上一帧" title="上一帧 ←"><svg viewBox="0 0 24 24"><path d="M5 5v14m14 0L8 12l11-7z"/></svg></button>
+      <button id="next" aria-label="下一帧" title="下一帧 →"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 19l11-7L5 5z"/></svg></button>
+      <div class="clock"><b id="elapsed">00.00</b> / 12.00<span class="unit"> s</span></div><span id="frames">001 / 720 F</span>
+      <div class="spacer"></div>
+      <label class="speed"><select id="rate" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option></select><svg viewBox="0 0 14 10"><path d="M2 3l5 5 5-5"/></svg></label>
+      <button id="sound" aria-pressed="false" aria-label="配乐与拟音" title="切换配乐与拟音 M"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="mute" d="M16 9l6 6m0-6-6 6"/><path class="wave" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+      <button id="full" aria-label="全屏" title="全屏 F"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    </div>
+  </div>
+</section>
+<nav id="poses" aria-label="跳到关键姿势并暂停"></nav>
+<div id="notice" role="status" hidden></div>
+</main>
+<audio id="track" preload="auto" loop></audio>
+<script src="src/rig.js"></script>
+<script src="src/custom.js"></script>
+<script src="src/motion.js"></script>
+<script src="src/draw.js"></script>
+<script src="src/tide.js"></script>
+<script src="src/tide-scene.js"></script>
+<script src="src/tide-player.js"></script>
+</body>
+</html>

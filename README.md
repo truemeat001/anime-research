@@ -1,10 +1,26 @@
-# FLUX · 夜行信使
+# 2D 骨骼动画研究 · 潮汐之心与 FLUX
 
-用原创角色演示横版游戏中的姿势转换、固定 3/4 视角的空间投影，以及侧视骨架的动作复用和换装。
+## 潮汐之心 · TIDEMAKER
+
+**[观看 12 秒成片](output/TIDEMAKER.mp4) · [双栏骨骼对照](output/TIDEMAKER-study.mp4) · [离线逐帧播放器](output/TIDEMAKER.html)**
+
+![潮汐之心 · 月下蓄潮](output/TIDEMAKER.png)
+
+在 GitHub 打开文件后选择下载，双击 HTML 即可离线运行。试着在 3.9 秒看近拳掠水，在 6.9 秒看双臂蓄力，在 8.0 秒打开骨骼和净场，逐帧观察双拳、胸核与腹部的先后变化。
+
+| 阅读入口 | 内容 |
+| --- | --- |
+| [从角色图到可信的动作](docs/spine-methods.md) | CGWORLD 七期、16 段正文与 Adglobe 动画制作案例的中文方法整理 |
+| [潮汐之心的制作记录](docs/tide.md) | 关键姿势、受力与回弹、镜头、拟音、复现方式 |
+| [原画、图集与完整提示词](docs/tide-prompts.md) | 从角色设定、关节补面到四个头部角度和水花 |
+| [FLUX 远臂问题和同帧对照](docs/arm-review.md) | 肩点、远臂遮挡、袖口连接、颜色修正与剩余风险 |
+| [SkyCourier 旧研究复核](docs/sky-research-review.md) | 四个分支的归档、复算与适用范围，历史链接需要原仓库权限 |
+
+本仓库使用 Canvas 2D 编写动画和播放器，未提供 Spine 原生项目。视频、动作素材与交互版可以分开使用。需要自行渲染时，在项目根目录执行 `npm install`，并将 FFmpeg 放入 PATH。制作与测试命令详见各片的说明。
 
 ## 横版动作 · 迎风
 
-[10 秒成片](output/FLUX-stride.mp4) · [离线播放器](output/FLUX-stride.html) · [制作说明与提示词](docs/stride.md) · [图集格式](docs/stride-atlas.md)
+[10 秒成片](output/FLUX-stride.mp4) · [离线播放器](output/FLUX-stride.html) · [制作说明与提示词](docs/stride.md) · [图集格式](docs/stride-atlas.md) · [手臂修正前后](output/FLUX-arm-review.png)
 
 下载并双击 `output/FLUX-stride.html`。镜头保持横向，常态能看到胸前拉链和两侧肩膀，表现速度时收成侧身，制动后恢复 3/4 姿势。点击「关键姿势」跳到任一姿势，再按左右方向键逐帧检查。C 切换海岸、净场、剪影，B 显示肩胯、外套网格和脚底接触。
 
