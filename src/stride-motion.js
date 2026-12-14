@@ -10,6 +10,47 @@
     full:[0,frames,'连续动作'],idle:[0,72,'待机'],walk:[156,216,'行走'],
     start:[270,342,'起跑'],run:[342,378,'冲刺'],stop:[450,528,'急停']
   };
+  // The shoulder sockets and the painted jacket share this surface. Its
+  // coordinates live in the unrotated frame of the belt, in design units.
+  const chests={
+    chestQ:['q',[331,10,283,310],[486,307],.63,530],
+    chestM:['m',[477,9,295,404],[631,399],.505,718],
+    chestS:['s',[469,11,305,402],[638,404],.50,720]
+  };
+  function jacketGrid(p){
+    const {side,twist,chestId:id}=p;
+    const [,[x,y,w,h],[,ay],scale,zip]=chests[id];
+    const width=lerp(158,141,side)*(1+.04*twist*(1-side));
+    const z=(zip-x)/w;
+    const split=[0,.25,z,.945,1];
+    function point(u,v){
+      const up=clamp((ay-y-v*h)/(ay-y-38));
+      const chest=up*up*(3-2*up);
+      const waistCov=(1-chest)*.42;
+      const localTwist=twist*(chest-waistCov);
+      const stretch=1-.06*chest*(1-side)*twist+.035*cos(v*3.14)*twist;
+      const weight=u<=z?u/z:(1-u)/(1-z);
+      const left=lerp(-84,-81,side)-localTwist*5;
+      const center=lerp(25,42,side)-twist*(chest*11-4*waistCov);
+      const base=left+u*width*stretch;
+      const seamDelta=center-left-z*width*stretch;
+      const offset=base+seamDelta*weight-2*(up-.5)*p.coast;
+      return [offset,(y+v*h-ay)*scale*p.length];
+    }
+    // Sample the actual cloth below the collar. Only the near shoulder
+    // rotates over the outside of the garment. The rear one seats behind it.
+    function socket(i,a){
+      const reach=sin(a*rad);
+      const dy=(-130*p.length+7)+(i?-5:5)*(1-side)-side*(i?12:3);
+      const v=(ay-y+dy/(scale*p.length))/h;
+      if(!i)return [-51*(1-side)*(1+.23*twist)+10*reach,
+        (-130*p.length+7)+(5-3*twist)*(1-side)];
+      const u=.786+.035*twist;
+      const x=point(u,v)[0];
+      return [lerp(x,5,side)+reach*9,dy];
+    }
+    return {split,point,socket,x,y,w,h};
+  }
   // Lower convex chains measured on the actual shoe paintings. Index by the drawing,
   // so the anchor for a landing is immutable from heel strike through toe release.
   const profiles={
@@ -112,7 +153,7 @@
   ];
   const launch=[
     [266,...walk(266)],[270,...walk(270)],
-    [281,329, 3,-1,0,-.5,10,55, -24, 15, 3,1],
+    [281,329, 3,-1,0,-.5,10,55, -24, 43, 3,1],
     [295,264,24, 7,0,.1,-29,21,  18, 72,20,.952],
     [302,244,34, 4,.17,.7,-72,-19,26,94,26,.93],
     [311,256,42, 0,.63,1,-103,-52,33,116,16,.94],
@@ -121,7 +162,7 @@
   ];
   const brake=[
     [447,...run(447)],[450,...run(450)],
-    [456,284,20,5,.95,0,-6,72,-43,29,8,.99],
+    [456,284,20,5,.95,0,-6,72,-43,66,8,.99],
     [462,296, 7,1,.69,1,-68,2,29,119,16,.975],
     [468,287,-13,-3,.2,.8,-75,-27,45,105,20,.972],
     [475,230,-21, 4,0,.4,-68,-31,55,93,35,.928],
@@ -140,17 +181,34 @@
   }
   function run(f){
     const phase=(f-324)*tau/36, c=cos(2*phase-1.76);
-    function arm(a){
+    function arm(a,far){
       const v=a+.47, u=-28-69*cos(v);
       // The forearm folds before the opposite knee rises across it.
-      return [u,u+88+11*sin(v)-4*cos(v)+10*max(0,sin(v))**2];
+      const fold=far?23*max(0,sin(v))**1.2+12*max(0,-sin(v))**3:0;
+      return [u,u+88+11*sin(v)-4*cos(v)+10*max(0,sin(v))**2+fold];
     }
     return [307-21*c,26+3*c,1.5+2.2*cos(phase*2-2.35),1,cos(phase+.37),
-      ...arm(phase),...arm(phase+PI),-2+3*sin(phase*2),1-.014*c];
+      ...arm(phase,false),...arm(phase+PI,true),-2+3*sin(phase*2),1-.014*c];
   }
   function rest(f){
     const a=tau*f/72,k=cos(a),s=sin(a);
     return [338+3*k,5-k,-4+2.2*s,0,.22*s,-26+2*k,-6+3*s,10-k,28-3*s,0,1+.012*s];
+  }
+  // The far hand and its cuff cross the silhouette as a pair. Shape their
+  // path in two angles, preserving depth order, wrist attachment and the
+  // opposing arm. The first push-off has a different leg pose than a repeat.
+  function farArm(f,upper,lower){
+    const load=pulse(270,277,282,295,f);
+    const gather=pulse(270,273,275,280,f);
+    const phase=mod(f-324,36);
+    const returnStroke=pulse(0,5,10,16,phase)*pulse(318,324,438,449,f);
+    const firstPush=pulse(324,329,334,340,f);
+    const drive=pulse(13,19,25,34,phase)*pulse(324,341,435,446,f);
+    const brake=pulse(449,453,457,462,f);
+    return [
+      upper+18*load-12*gather-12*(returnStroke-firstPush)+36*drive-12*brake,
+      lower+12*load+6*returnStroke-16*firstPush-12*drive-6*brake
+    ];
   }
   function pose(f){
     if(f<72||f>=528)return rest(f>=528?f-528:f);
@@ -174,17 +232,16 @@
       f<324?120/36+5+(f-270)/27:f<450?120/36+7+(f-324)/18:
       f<528?120/36+14+(f-450)*(20-120/36-14)/78:20+(f-528)/36;
     return {f,travel:advance(f),h,lean,gaze,side,twist,flow,length,fast,slow,coast,wind,
-      phase:phase*tau,arms:[[u,v],[r,s]],feet:[foot(0,f),foot(1,f)],headId,chestId,hands};
+      phase:phase*tau,arms:[[u,v],farArm(f,r,s)],feet:[foot(0,f),foot(1,f)],headId,chestId,hands};
   }
   function solve(p){
     const {h,lean,side,twist}=p;
     const hip=[0,-h],neck=move(hip,[2*twist,-176*p.length],lean);
     const belt=move(hip,[0,-7],lean);
-    const shoulder=move(hip,[0,-130*p.length],lean);
-    const chestOpen=(1-side)*(1+.23*twist),span=51*chestOpen;
+    const jacket=jacketGrid(p);
     const arms=p.arms.map(([a,b],i)=>{
       const sign=i?1:-1;
-      const origin=move(shoulder,[sign*span+10*sin(a*rad),sign*(-5+twist*3)*(1-side)],lean);
+      const origin=move(belt,jacket.socket(i,a),lean);
       const back=i*(1-side)*ease(6,-22,a);
       const elbow=move(origin,[0,lerp(94,99,side)*(1-.14*back)],-a);
       const wrist=move(elbow,[0,lerp(78,86,side)*(1-(1-side)*.11*max(0,sin(b*rad))-.18*back)],-b);
@@ -216,7 +273,7 @@
       }
       return chain;
     });
-    return {hip,neck,belt,arms,legs,knot,tails};
+    return {hip,neck,belt,arms,legs,knot,tails,jacket};
   }
-  F.Stride={frames,distance,cues,clips,profiles,tracks,sole,roll,advance,sample,solve};
+  F.Stride={frames,distance,cues,clips,chests,jacketGrid,profiles,tracks,sole,roll,advance,sample,solve};
 })(globalThis.Flux);

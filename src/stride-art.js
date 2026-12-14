@@ -1,29 +1,27 @@
 // Three drawings at the turn, one motion rig. Articulation is in the plane of play.
 (function(F){
   'use strict';
-  const {Stride:S,Q,rad,dir,dist,sub,lerp,clamp,rot,move,halo,stroke,circle}=F;
-  const {sin,cos,max,min,abs}=Math;
+  const {Stride:S,Q,rad,dir,dist,sub,move,halo,stroke,circle}=F;
   const artwork={
     headQ:['q',Q.parts.helmet[0],[174,259],.562],
     headM:['m',[76,6,322,384],[216,328],.443],
     headS:['s',[36,18,389,361],[238,328],.437],
-    // waist, zipper position in source and deformation center
-    chestQ:['q',Q.parts.body[0],[486,307],.63,530],
-    chestM:['m',[477,9,295,404],[631,399],.505,718],
-    chestS:['s',[469,11,305,402],[638,404],.50,720],
+    ...S.chests,
     belt:['q',Q.parts.belt[0],[774,174],.418],
     upper0:['q',Q.parts.upper0[0],[179,407],.43,[134,563]],
-    upper1:['q',Q.parts.upper1[0],[762,410],.423,[802,562]],
-    fore0:['q',Q.parts.fore0[0],[462,418],.39,[458,579]],
-    fore1:['q',Q.parts.fore1[0],[1093,416],.384,[1102,580]],
+    upper1:['q',Q.parts.upper1[0],[762,405],.438,[801,578]],
+    // Keep the painted ribbing above the glove. End both source rectangles at
+    // the top lip, before the black ellipse drawn inside an empty sleeve.
+    fore0:['q',[377,363,175,219],[462,418],.39,[458,562]],
+    fore1:['q',[1014,358,171,223],[1093,429],.401,[1102,564]],
     thigh0:['s',F.skin.parts.thigh.box,[223,889],.487,[187,1211]],
     thigh1:['q',Q.parts.thigh1[0],[773,685],.486,[825,894]],
     shin0:['q',Q.parts.shin0[0],[478,679],.483,[458,905]],
     shin1:['q',Q.parts.shin1[0],[1100,677],.475,[1096,903]],
     fist0:['q',[65,996,193,235],[155,998],.253],
-    fist1:['q',[386,1001,177,230],[466,1003],.253],
+    fist1:['q',[386,1001,177,230],[466,1020],.26],
     loose0:['m',[89,905,243,334],[201,914],.19],
-    loose1:['m',[504,904,235,323],[638,915],.198],
+    loose1:['m',[504,904,235,323],[638,930],.202],
     open0:['m',[877,903,330,334],[1042,912],.195],
     scarf:['s',F.skin.parts.scarf.box,F.skin.parts.scarf.a,1]
   };
@@ -36,14 +34,18 @@
     artwork[name]=[id,box,[x,y],scale];
   }
   const eyes={headQ:[[201,194],[259,194]],headM:[[321,248]],headS:[[339,248]]};
+  // Occlusion is handled geometrically. Preserve the orange dye and black ink
+  // instead of mixing a single blue cast into skin, fabric and shoes.
+  const shades={upper1:'#10070018',fore1:'#10070018',fist1:'#07070916',loose1:'#07070916',
+    thigh1:'#2022484d',shin1:'#2022484d',inner:'#15192c30',farShoeTrailing:'#15192c30'};
   function materials(sheets,make){
     const tiles={};
-    for(const [key,[sheet,[x,y,w,h]]] of Object.entries(artwork)){
+    for(const [key,[sheet,[x,y,w,h]]] of Object.entries({...artwork,farShoeTrailing:artwork.trailing})){
       const tile=make(w,h),g=tile.getContext('2d');
       g.drawImage(sheets[sheet],x,y,w,h,0,0,w,h);
-      if(key.endsWith('1')||key==='inner'){
+      if(shades[key]){
         g.globalCompositeOperation='source-atop';
-        g.fillStyle='#2022484d';g.fillRect(0,0,w,h);
+        g.fillStyle=shades[key];g.fillRect(0,0,w,h);
       }
       tiles[key]=tile;
     }
@@ -53,10 +55,10 @@
     tiles.ribbon={scarf:[tiles.scarf,tail]};
     return tiles;
   }
-  function rigid(g,m,key,pos,angle,size=1){
+  function rigid(g,m,key,pos,angle,size=1,paint=key){
     const [,[x,y],a,k]=artwork[key];
     g.save();g.translate(...pos);g.rotate(angle*rad);g.scale(k*size,k*size);
-    g.drawImage(m[key],x-a[0],y-a[1]);g.restore();
+    g.drawImage(m[paint],x-a[0],y-a[1]);g.restore();
   }
   function link(g,m,key,A,B,volume=1){
     const [,[x,y],a,k,b]=artwork[key];
@@ -65,33 +67,8 @@
     g.scale(k*volume,s);g.rotate((90-dir(a,b))*rad);
     g.drawImage(m[key],x-a[0],y-a[1]);g.restore();
   }
-  // Weighted jacket surface. Rows bind progressively to the waist, ribcage
-  // and collar. A second horizontal weight peaks at the center-front seam.
-  // The zipper travels across the chest as the shoulders turn past the hips.
-  function jacketGrid(p){
-    const {side,twist,chestId:id}=p;
-    const [,[x,y,w,h],[,ay],scale,zip]=artwork[id];
-    const width=lerp(158,141,side)*(1+.04*twist*(1-side));
-    const z=(zip-x)/w;
-    const split=[0,.25,z,.945,1];
-    function point(u,v){
-      const up=clamp((ay-y-v*h)/(ay-y-38));
-      const chest=up*up*(3-2*up);
-      const waistCov=(1-chest)*.42;
-      const localTwist=twist*(chest-waistCov);
-      const stretch=1-.06*chest*(1-side)*twist+.035*cos(v*3.14)*twist;
-      const weight=u<=z?u/z:(1-u)/(1-z);
-      const left=lerp(-84,-81,side)-localTwist*5;
-      const center=lerp(25,42,side)-twist*(chest*11-4*waistCov);
-      const base=left+u*width*stretch;
-      const seamDelta=center-left-z*width*stretch;
-      const offset=base+seamDelta*weight-2*(up-.5)*p.coast;
-      return [offset,(y+v*h-ay)*scale*p.length];
-    }
-    return {split,point,x,y,w,h};
-  }
   function jacket(g,m,p,r){
-    const {split,point,w,h}=jacketGrid(p);
+    const {split,point,w,h}=r.jacket;
     const img=m[p.chestId],n=30;
     g.save();g.translate(...r.belt);g.rotate(p.lean*rad);
     // A sheared strip per grid cell shares the adjacent cell's Y and center seam.
@@ -114,15 +91,15 @@
       const a=r.arms[i];
       const hand=p.hands==='open'&&i?'loose1':p.hands+i;
       link(g,m,'upper'+i,a.origin,a.elbow);
-      link(g,m,'fore'+i,a.elbow,a.wrist);
-      circle(g,a.wrist,14,'#151623');
+      // Let the painted cuff cover the wrist stub. No circular placeholder.
       rigid(g,m,hand,a.wrist,a.angle);
+      link(g,m,'fore'+i,a.elbow,a.wrist);
     }
     function leg(i){
       const a=r.legs[i];
       link(g,m,'shin'+i,a.knee,a.ankle);
       link(g,m,'thigh'+i,a.pin,a.knee,1-.054*p.side);
-      rigid(g,m,a.id,a.ankle,a.angle);
+      rigid(g,m,a.id,a.ankle,a.angle,1,i&&a.id==='trailing'?'farShoeTrailing':a.id);
     }
     g.save();
     if(opts.bones)g.globalAlpha*=.50;
@@ -152,7 +129,7 @@
     }
     g.save();g.lineCap='round';g.lineJoin='round';
     for(const q of r.tails)chain(q,'#f7acff',.5);
-    const {point,split}=jacketGrid(p);
+    const {point,split}=r.jacket;
     const vtx=(u,v)=>move(r.belt,point(u,v),p.lean);
     for(const u of split)stroke(g,[0,.25,.5,.75,1].map(v=>vtx(u,v)),'#ffca68',1.7);
     for(const v of [0,.25,.5,.75,1])stroke(g,split.map(u=>vtx(u,v)),'#ffca68',1.7);
@@ -165,5 +142,5 @@
     }
     g.restore();
   }
-  Object.assign(S,{draw,rig,artwork,materials,jacketGrid});
+  Object.assign(S,{draw,rig,artwork,materials});
 })(globalThis.Flux);
