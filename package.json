@@ -6,7 +6,11 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "pack": "node tools/pack.cjs",
-    "test": "node tests/motion.cjs && node tests/quarter.cjs",
+    "test": "node tests/motion.cjs && node tests/quarter.cjs && node tests/stride.cjs",
+    "pack:stride": "node tools/stride-audio.cjs && node tools/pack.cjs --stride",
+    "video:stride": "node tools/render.cjs stride stage",
+    "bake:stride": "node tools/stride-bake.cjs",
+    "test:stride-page": "node tests/stride-page.cjs",
     "pack:quarter": "node tools/pack.cjs --quarter",
     "video:quarter": "node tools/render.cjs quarter stage",
     "test:quarter-page": "node tests/quarter-page.cjs",

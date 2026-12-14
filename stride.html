@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d15">
+<title>FLUX · 迎风 | 横版动作练习</title>
+<link rel="stylesheet" href="src/style.css">
+<style>
+.hud{padding:7px 12px;top:16px;left:19px;background:#0a1b30bb;border-radius:7px}
+.hud span{font-size:13px;color:#ffb281}
+#direction{font-weight:500;font-size:13px;color:#e3f7ff}
+#direction::before{content:"·";margin-right:9px}
+#stance{display:flex;gap:3px;align-items:center;background:#111e2e;border:1px solid #314153;border-radius:9px;padding:3px}
+#stance button{font-size:13px;min-height:31px;color:#aabdd0}
+#stance button[aria-pressed="true"]{background:#2b405b;color:#eefdff}
+#filmstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:17px 0 3px}
+#filmstrip button{flex-direction:column;gap:0;overflow:hidden;background:#1a283c;padding:0 0 9px;color:#c7d7eb;font-size:13px;font-weight:500}
+#filmstrip button:hover{color:white;background:#2c4058}
+#filmstrip canvas{width:100%;height:auto;background:#dae3e8;margin-bottom:8px}
+#readout{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:15px;align-items:center;white-space:nowrap;color:#eaf7ff;background:#0f1b29de;font-size:12px;padding:8px 13px;border-radius:7px}
+#readout span:first-child{color:#65f2d9}#readout span:nth-child(2){color:#ffab7b}
+#readout span:last-child{color:#ffe38f}#poses{width:min(790px,95vw)}
+@media(max-width:900px){.switches{flex-direction:column;gap:13px}}
+@media(max-width:760px){h1 span{display:inline;font-size:14px;margin-left:9px;padding-left:10px}.hud{top:8px;left:8px;font-size:11px;padding:6px 8px}.hud span,#direction{font-size:11px}.hud span{padding-right:5px}#readout{font-size:10px;bottom:4px;padding:4px 7px;gap:8px}#filmstrip{grid-template-columns:repeat(2,minmax(0,1fr))}#filmstrip button{font-size:12px}.bar .clock{font-size:11px}.switches{gap:8px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><svg aria-hidden="true" viewBox="0 0 42 31" fill="currentColor"><path d="M0 0h10l10 15.5L10 31H0l10-15.5zM15 0h11l10 15.5L26 31H15l10-15.5z"/></svg><i>FLUX</i><span>迎风</span></h1>
+    <div class="utilities">
+      <button id="keyframes"><svg viewBox="0 0 24 24"><path d="M2 5h20v14H2zM8 5v14m8-14v14"/></svg>关键姿势</button>
+      <button id="export" title="保存该帧角色的透明 PNG"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>导出角色帧</button>
+    </div>
+  </header>
+  <section id="player" aria-label="FLUX 横版基础动作">
+    <div id="stage">
+      <canvas id="view" width="1600" height="900" aria-label="狐面信使在海岸步道上从四分之三站姿切换为侧身冲刺，急停后恢复站姿"></canvas>
+      <div class="hud"><span id="chapter">01</span><b id="phase">待机</b><div id="direction">3/4</div></div>
+      <div class="glass">
+        <button id="bones" aria-pressed="false" title="骨架、躯干网格与脚底接触状态 (B)"><svg viewBox="0 0 24 24"><circle cx="6" cy="17.5" r="3.5"/><circle cx="18" cy="6.5" r="3.5"/><path d="M6.5 14l8-8m-5 12 8-8"/></svg>骨骼</button>
+      </div>
+      <div id="readout" hidden><span id="near"></span><span id="far"></span><span>网格 · 外套</span></div>
+      <div id="loading">正在装配角色…</div>
+    </div>
+    <div class="controls">
+      <div class="timeline"><div class="rail"><div id="progress"></div><div id="dots"></div></div>
+        <input id="time" type="range" min="0" max="599" step="1" value="0" aria-label="帧位置">
+      </div>
+      <div class="bar">
+        <button id="play" aria-label="暂停" title="播放或暂停 (空格)"><svg viewBox="0 0 24 24" class="pause"><path d="M5 3h5v18H5zm9 0h5v18h-5z"/></svg><svg viewBox="0 0 24 24" class="start"><path d="M5 2l16 10L5 22z"/></svg></button>
+        <button id="prev" aria-label="上一帧" title="上一帧 (←)"><svg viewBox="0 0 24 24"><path d="M5 5v14m14 0L8 12l11-7z"/></svg></button>
+        <button id="next" aria-label="下一帧" title="下一帧 (→)"><svg viewBox="0 0 24 24"><path d="M19 5v14M5 19l11-7L5 5z"/></svg></button>
+        <div class="clock"><b id="elapsed">000</b> / <span id="duration">600</span> F</div>
+        <div class="spacer"></div>
+        <label class="rates" title="播放速度"><select id="rate" aria-label="播放速度"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option></select></label>
+        <button id="sound" aria-pressed="false" aria-label="声音" title="完整演出配乐与脚步声 (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="off" d="M16 9l6 6m0-6-6 6"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+        <button id="full" aria-label="全屏" title="全屏 (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <div class="switches">
+    <div id="stance" role="group" aria-label="背景与角色显示">
+      <button data-mode="stage" aria-pressed="true">海岸</button>
+      <button data-mode="studio" aria-pressed="false">净场</button>
+      <button data-mode="ink" aria-pressed="false">剪影</button>
+    </div>
+    <nav id="clips" aria-label="选择动作"></nav>
+  </div>
+  <div id="note" role="status" hidden></div>
+</main>
+<dialog id="poses">
+  <div class="panelhead"><h2>关键姿势</h2><button id="close" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+  <div id="filmstrip"></div>
+  <p>选择姿势可跳转到完整演出中的对应帧。按 ← 或 → 逐帧查看，B 显示骨骼和落脚状态，C 切换画面。</p>
+</dialog>
+<audio id="track" preload="none" loop></audio>
+<script src="src/rig.js"></script>
+<script src="src/custom.js"></script>
+<script src="src/motion.js"></script>
+<script src="src/draw.js"></script>
+<script src="src/quarter.js"></script>
+<script src="src/stride-motion.js"></script>
+<script src="src/stride-art.js"></script>
+<script src="src/stride-scene.js"></script>
+<script src="src/stride-player.js"></script>
+</body></html>
