@@ -182,15 +182,17 @@
     }
     g.restore();
   }
-  function eyes(g,p,r){
+  function chestLight(g,p,r){
     const {t,eye}=p, charge=pulse(5.5,6.6,7.99,8.53,t);
     g.save();g.globalCompositeOperation='lighter';
     const energy=eye*(.68+.32*sin(t*PI*4)**2);
-    for(const [x,y] of r.eyes){
+    for(const [i,[x,y]] of r.eyes.entries()){
+      g.globalAlpha=i&&p.view===1?.12:1;
       const a=beat(t,2.075,.136)+beat(t,7.5,.125);
       halo(g,[x,y],36,21,'#ff6916',eye);halo(g,[x,y],44+108*a,2+3*a,'#ffad34',eye*(.75+.25*a));
       if(a>.03)spark(g,x,y,16*a,pearl);
     }
+    g.globalAlpha=1;
     halo(g,r.core,118,117,'#ff5710',.77*energy);
     halo(g,r.core,50,52,gold,energy*.72);
     halo(g,r.core,218+82*charge,4.4,'#ffd054',energy*charge);
@@ -200,7 +202,14 @@
       const a=t*1.66+TAU*j/9;
       oval(g,x,y,53,47,pearl,1.6,a,a+.29,p.lean*.012);
     }
+    g.restore();
+  }
+  function armLight(g,p,r){
+    const t=p.t,charge=pulse(5.5,6.6,7.99,8.53,t);
+    if(!charge)return;
+    g.save();g.globalCompositeOperation='lighter';
     for(const arm of r.arms){
+      g.globalAlpha=1;
       halo(g,arm.fist,148,138,blue,charge*.52);
       halo(g,arm.elbow,152,131,cyan,charge*.3);
       for(let j=0;j<18;j++){
@@ -317,8 +326,8 @@
     }
     local(()=>{
       if(!clean){gate(g,p,r);rising(g,p,r);surge(g,a,p,false);pool(g,p,r)}
-      T.actor(g,a,p,r);
-      if(!clean){arcs(g,p,r);eyes(g,p,r)}
+      T.actor(g,a,p,r,clean?null:chestLight);
+      if(!clean){arcs(g,p,r);armLight(g,p,r)}
     });
     if(!clean){
       reflect(g,a,cam,t);shimmer(g,cam,p);

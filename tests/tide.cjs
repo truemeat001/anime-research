@@ -5,6 +5,7 @@ const {readFileSync}=require('node:fs');
 const {inflateSync}=require('node:zlib');
 const path=require('node:path');
 const assert=require('node:assert/strict');
+const {audit}=require('../tools/tide-pose-audit.cjs');
 for(const name of ['rig','custom','motion','draw','tide'])require('../src/'+name+'.js');
 const T=globalThis.Flux.Tide;
 const Hz=120,duration=12,total=Hz*duration,EPS=1e-6;
@@ -78,12 +79,12 @@ const summary={
   maxBellyWidth:0,bellyPeakTime:0,compressionTime:0,minCoreHeight:Infinity
 };
 const contactY=[1,-9],floorY=[0,-8],fixedX=[389,-350];
-const meshColumns=[0,.24,.47,.71,1],sampleMesh=(p,v)=>meshColumns.map(u=>T.bodyPoint(p,u,v));
+const sampleMesh=(p,v)=>T.bodyCols.map(u=>T.bodyPoint(p,u,v));
 function bellyWidth(p){return distance(T.bodyPoint(p,0,.72),T.bodyPoint(p,1,.72))}
 function checkMesh(p){
   let prev=sampleMesh(p,0);
-  for(let row=1;row<=30;row++){
-    const next=sampleMesh(p,row/30);
+  for(let row=1;row<=36;row++){
+    const next=sampleMesh(p,row/36);
     for(let j=0;j+1<next.length;j++){
       const [a,b,c,d]=[prev[j],prev[j+1],next[j],next[j+1]];
       const width=min(b[0]-a[0],d[0]-c[0]),height=min(c[1]-a[1],d[1]-b[1]);
@@ -106,10 +107,10 @@ for(let j=0;j<total;j++){
   check([...joints(r),...r.eyes].flat().every(Number.isFinite),'Nonfinite joint',t);
   checkMesh(p);
   // Check the deformation actually used by the renderer, not the head choice alone.
-  for(let y=0;y<=24;y++){
+  for(let y=0;y<=28;y++){
     let left=-Infinity;
-    for(const x of [0,.2,.42,.69,.87,1]){
-      const pos=r.faceUV(x,y/24);
+    for(const x of r.faceColumns){
+      const pos=r.faceUV(x,y/28);
       check(pos[0]>left,'Inverted head mesh',t);left=pos[0];
     }
   }
@@ -134,6 +135,13 @@ for(let j=0;j<total;j++){
       check(drift<EPS&&abs(a.clear)<EPS&&abs(a.tip[1]-contactY[i])<EPS,'Locked hand moves or hovers arm '+i,t);
     }
     if(t<1.89||t>=8)check(locked,'Unloaded hand during support',t);
+    if(i===1&&t<=5.47)check(locked,'Off hand leaves its support during sweep or recovery',t);
+    check(abs(r.plates[i].angle)<30,'Shoulder plate flips with upper arm',t);
+    // Recover each cord's origin in unmirrored atlas coordinates.
+    const cap=r.plates[0],q=cap.angle*PI/180;
+    const dx=(r.ties[i][0][0]-cap.origin[0])/cap.size,dy=(r.ties[i][0][1]-cap.origin[1])/cap.size;
+    const socket=[cap.pin[0]-cos(q)*dx-sin(q)*dy,cap.pin[1]-sin(q)*dx+cos(q)*dy];
+    check(distance(socket,i?[252,611]:[291,624])<EPS,'Cord slips off shoulder knot',t);
     // The lower contour is measured in design units, independently of a.clear.
     // One unit covers quantization of the source pixel center at this drawing scale.
     const penetration=handY(i,a)-contactY[i];
@@ -158,6 +166,13 @@ for(let j=0;j<total;j++){
 }
 // Story beats, not a golden copy of the animation's control points.
 assert.equal(views.size,4,'Turn should pass through all four drawn views');
+const metrics=summary.output60Hz=audit(T);
+assert.equal(metrics.frontTransitions,4,'Missing turn to or from front view');
+assert(metrics.maxFrontStep<10&&metrics.maxEyeStep<24,'Painted eye teleports during head turn');
+assert(metrics.maxFrontOffset<6,'Eye midpoint misses sternum during frontal hold');
+assert(metrics.minNearUpper>120&&metrics.minFarUpper>100,'Projected upper arm collapses');
+assert(metrics.maxFistStep<110,'Fist skips across the sweep');
+assert(metrics.minDiskRatio>=.90&&metrics.maxDiskRatio<=1.03,'Soft belly distorts the disk');
 assert.equal(at(3.6).p.view,3,'Expose the frontal drawing before the gesture');
 assert.equal(at(4.05).p.view,0,'Show the profile at the end of the lateral gesture');
 assert.equal(at(6.9).p.view,3,'Face forward on the second rise');
@@ -183,4 +198,4 @@ function snapshot({p,r}){
 for(const j of [1439,254,715,960,338,889,0])assert.deepEqual(snapshot(at(j/Hz)),snapshot(samples[j]),'Seek depends on history');
 console.log(JSON.stringify(summary,(_,v)=>typeof v==='number'?+v.toFixed(6):v,2));
 if(issues.size)throw Error([...issues].map(([k,v])=>k+' ('+v.count+' samples, first '+v.first.toFixed(4)+' s, last '+v.last.toFixed(4)+' s)').join('\n'));
-console.log('OK: body mesh, support, sweep, impact, rebound, head exposures and loop.');
+console.log('OK: meshes, gaze, disk, shoulders, support, sweep, impact, rebound and loop.');

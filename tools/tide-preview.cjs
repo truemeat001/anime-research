@@ -9,7 +9,7 @@ const {F,T,createCanvas,save,loadTide}=require('./tide-lib.cjs');
   const t=times[i],p=T.sample(t),r=T.solve(p);
   if(process.env.RAW){
     ctx.save();ctx.fillStyle='#567892';ctx.fillRect(0,0,w,h);
-    ctx.scale(w/1600,w/1600);ctx.translate(800,772);
+    ctx.scale(w/1600,w/1600);ctx.translate(800,778);ctx.scale(.846,.846);
     ctx.fillStyle='#163342';ctx.fillRect(-800,0,1600,180);T.actor(ctx,a,p,r);ctx.restore();
   }else T.render(ctx,a,t,{bones:!!process.env.BONES,clean:!!process.env.CLEAN});
   g.putImageData(ctx.getImageData(0,0,w,h),i%cols*w,Math.floor(i/cols)*h);

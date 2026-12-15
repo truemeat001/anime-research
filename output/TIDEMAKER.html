@@ -625,7 +625,9 @@ globalThis.Flux.custom = {
     {box:[10,5,605,535],pin:[315,485],scale:.513,eyes:[[166,292]]},
     {box:[643,7,609,540],pin:[937,488],scale:.514,eyes:[[860,285],[679,294]]},
     {box:[6,567,619,576],pin:[314,1080],scale:.481,eyes:[[293,855],[104,859]]},
-    {box:[631,562,627,581],pin:[945,1081],scale:.485,eyes:[[861,855],[1031,855]]}
+    // The first eye is always the same anatomical eye. At full face it is
+    // on screen right, not the first eye encountered from the left of the atlas.
+    {box:[631,562,627,581],pin:[945,1081],scale:.485,eyes:[[1031,855],[861,855]]}
   ];
   // The brightest and darkest layers use identical UVs. Paint darkness selectively
   // on the far side, and keep the saturated corals and ivory areas intact.
@@ -647,25 +649,25 @@ globalThis.Flux.custom = {
     [2.09,-12,354,-.37,-4,3,.97,1],
     [2.48,-4,347,-.18,1,1,1,.62],
     [2.82,14,368,.12,5,6,.975,.71],
-    [3.22,40,380,.58,10,8,.966,.89],
-    [3.58,63,390,.86,9,6,.962,1],
-    [3.74,47,375,.65,2,-1,.973,1],
-    [3.86,-28,332,-.28,-9,-8,1.035,1],
-    [4.04,-103,296,-1,-18,-15,1.092,.97],
-    [4.28,-92,290,-.97,-17,-18,1.07,.61],
-    [4.63,-61,327,-.78,-10,-5,1,.46],
+    [3.22,31,375,.50,6,8,.975,.89],
+    [3.55,47,388,.82,7,6,.966,1],
+    [3.69,34,379,.735,3,-1,.973,1],
+    [3.86,-19,349,-.28,-6,-6,1.025,1],
+    [4.06,-78,310,-1,-12,-10,1.055,.97],
+    [4.28,-76,303,-.97,-12,-11,1.06,.61],
+    [4.63,-48,322,-.78,-7,-5,1,.46],
     [4.96,-24,317,-.27,-3,-8,1.018,.41],
     [5.24,7,299,.15,0,-18,1.06,.46],
     [5.46,2,289,.43,0,-14,1.075,.65],
     [5.96,-1,375,.65,-3,2,.967,.82],
     [6.46,7,409,.91,0,9,.941,.97],
-    [6.82,12,426,1,2,13,.923,1],
-    [7.25,4,421,1,0,9,.939,1],
-    [7.47,0,435,.96,-2,15,.92,1],
+    [6.82,7,410,1,1,11,.962,1],
+    [7.25,4,405,1,0,9,.965,1],
+    [7.47,0,418,.99,-2,13,.95,1],
     [7.72,-2,399,.78,-2,-3,.95,1],
-    [7.91,-6,330,.64,-2,-18,1.04,1],
-    [8.00,-9,286,.56,-2,-21,1.10,1],
-    [8.105,-10,260,.51,-3,-24,1.105,1],
+    [7.91,-6,333,.64,-2,-16,1.026,1],
+    [8.00,-9,298,.56,-2,-19,1.057,1],
+    [8.105,-10,276,.51,-3,-23,1.066,1],
     [8.40,-3,321,.5,-1,-9,1.003,.84],
     [8.65,4,300,.54,2,-13,1.043,.64],
     [9.08,9,329,.50,2,-6,1.007,.58],
@@ -679,29 +681,30 @@ globalThis.Flux.custom = {
   // and the mix of the contact constraint (locked hand on the water's surface).
   const nearKeys=[
     [0,56,4,172,1,1],[1.89,53,4,172,1,1],[2.15,48,7,170,1,1],
-    [2.55,51,6,172,1,.70],[2.85,68,36,175,1.02,0],[3.16,81,96,173,1.06,0],
-    [3.45,86,143,170,1.07,0],[3.60,85,153,166,1.07,0],
-    [3.74,71,134,152,1.1,0],[3.85,32,63,123,1.12,0],
-    [3.915,-17,-27,98,1.2,0],[4.055,-59,-93,166,1.18,0],
-    [4.21,-60,-101,173,1.07,0],[4.46,-36,-80,159,1.04,0],
-    [4.82,13,-42,128,1.07,0],[5.16,61,-10,161,1.01,.66],
-    [5.43,70,12,177,1,1],[5.72,51,19,178,1,0],
-    [6.05,75,55,183,1,0],[6.51,97,117,180,1.02,0],
-    [6.85,108,148,178,1.04,0],[7.22,103,142,173,1.04,0],
-    [7.48,110,155,183,1.06,0],[7.69,97,127,170,1.10,0],
-    [7.87,77,60,169,1.16,0],[7.962,58,14,165,1.16,.16],
+    [2.55,45,12,169,1,.72],[2.85,58,46,175,1.02,0],[3.16,76,106,176,1.06,0],
+    [3.42,89,143,174,1.07,0],[3.55,92,149,174,1.07,0],
+    [3.67,78,131,176,1.08,0],[3.78,48,81,167,1.08,0],
+    [3.86,8,20,145,1.06,0],[3.9,-15,-12,147,1.065,0],
+    [3.985,-53,-67,165,1.095,0],[4.115,-71,-98,182,1.09,0],
+    [4.26,-66,-95,178,1.07,0],[4.46,-38,-86,168,1.04,0],
+    [4.72,24,-65,166,1.02,0],[4.98,59,-25,166,1,.02],
+    [5.2,57,0,166,1,.63],[5.38,68,9,177,1,1],[5.62,65,12,171,1,.81],
+    [5.89,62,37,174,1,0],[6.16,78,73,180,1,0],[6.51,102,131,180,1.02,0],
+    [6.85,111,158,178,1.04,0],[7.21,107,154,175,1.04,0],
+    [7.47,118,169,180,1.06,0],[7.68,101,136,172,1.08,0],
+    [7.84,98,71,170,1.10,0],[7.95,89,22,164,1.11,.46],
     [8,59,4,165,1.1,1],[8.17,65,4,160,1.08,1],[8.6,53,4,170,1,1],
     [9.46,47,4,170,1,1],[10.48,46,4,170,1,1],[12,56,4,172,1,1]
   ];
   const farKeys=[
-    [0,54,7,164,.91,1],[2,42,7,162,.91,1],[2.63,42,8,163,.91,.86],
-    [3.19,51,20,165,.92,0],[3.63,36,4,158,.90,.9],
-    [3.91,41,3,138,.84,0],[4.14,46,14,131,.85,0],[4.56,61,15,160,.89,.75],
-    [5.2,53,7,168,.91,1],[5.48,65,7,170,.92,1],[5.78,55,15,170,.94,0],
-    [6.2,81,64,177,1,0],[6.51,94,110,182,1,0],
-    [6.94,104,145,178,1.02,0],[7.26,100,142,181,1.03,0],
-    [7.46,108,155,185,1.04,0],[7.67,102,138,180,1.05,0],
-    [7.88,75,61,168,1.1,0],[7.958,56,18,168,1.10,.20],
+    // The off arm takes the weight of the sweeping torso. Release it only
+    // when both shoulders actually initiate the second lift.
+    [0,54,7,164,.91,1],[2,42,7,162,.91,1],[3.58,46,7,164,.96,1],
+    [4.25,50,7,165,.91,1],[5.47,59,6,170,.92,1],[5.72,55,19,167,.95,.59],
+    [6,66,44,165,.97,0],[6.25,80,89,175,.99,0],[6.58,104,135,180,1.01,0],
+    [6.94,111,160,178,1.02,0],[7.26,107,155,181,1.03,0],
+    [7.45,116,171,179,1.04,0],[7.69,100,139,180,1.05,0],
+    [7.86,96,65,170,1.08,0],[7.95,89,24,163,1.085,.38],
     [8,59,7,170,1.06,1],[8.18,64,7,169,1.01,1],[8.65,54,7,162,.94,1],
     [10.25,48,7,167,.91,1],[12,54,7,164,.91,1]
   ];
@@ -709,7 +712,7 @@ globalThis.Flux.custom = {
     const t=mod(time,duration),[x,H,yaw,lean,nod,width,glow]=curve(mass,t);
     const recoil=(at,rate,fall)=>t>=at?sin((t-at)*rate)*exp(-fall*(t-at)):0;
     const wave=recoil(4.02,22,4.1)*.52+recoil(8,24,3.7);
-    const swell=width+.068*wave;
+    const swell=width+.052*wave;
     const [lagX,lagH,lagYaw]=curve(mass,mod(t-.105,duration));
     const drift=clamp((lagX-x)*.32,-43,43);
     const bob=clamp((H-lagH)*.16,-14,14)+wave*12;
@@ -721,16 +724,27 @@ globalThis.Flux.custom = {
       near:curve(nearKeys,t),far:curve(farKeys,t)};
   }
   function tau(t){return TAU*t/duration}
-  // The pole is the sternum. Upper rows of the mesh follow the ribcage, lower
-  // rows are weighted toward the pelvis with delayed lateral and vertical motion.
+  // Register both axes of the embossed disk to a rigid chest patch. The lower
+  // ribs can now squash without squeezing the metal into an ellipse.
+  const coreUV=[(610-415)/418,(118-5)/409];
+  const bodyCols=[0,.18,.33,coreUV[0],.60,.79,1];
   function bodyPoint(p,u,v){
-    const belly=ease(.29,.72,v),floor=ease(.70,1,v),chest=1-belly;
-    const d=sin(PI*clamp(v));
-    const mid=p.x*(1-.62*floor)+p.drift*belly*d+(v-.32)*p.lean*(-2.1);
-    const span=(510+20*p.yaw)*(1+(p.width-1)*belly+.02*p.breath*chest);
-    const seam=(54*p.yaw-11)*chest+(26*p.lagYaw-4)*belly;
-    const x=mid+(u-.5)*span+seam*(1-Math.abs(u-.47)*1.52);
-    const y=-p.H+(v-.28)*(p.H-37)/.72+p.bob*d*belly+floor*(p.wave*9+3*p.breath);
+    const [uc,vc]=coreUV;
+    const belly=ease(.42,.73,v),foot=ease(.72,1,v);
+    const sphere=sin(PI*clamp(v));
+    const rim=lerp(-80,0,(p.yaw+1)*.5);
+    const metal=418*1.17*(.93+.07*(p.yaw+1)*.5);
+    const span=(509+14*p.yaw)*(1+.014*p.breath);
+    const left=rim+(.33-uc)*metal,right=rim+(.60-uc)*metal;
+    const chest=u<.33?lerp(-span*.5,left,u/.33):
+                u>.60?lerp(right,span*.5,(u-.60)/.40):rim+(u-uc)*metal;
+    const mid=p.x*(1-.78*foot)+p.drift*sphere-(v-.32)*p.lean*1.15;
+    const soft=mid+(u-.5)*(510+20*p.yaw)*p.width+(20*p.lagYaw-5)*(1-Math.abs(u-.47)*1.52);
+    const x=lerp(p.x+chest,soft,belly);
+    const fixed=-p.H+(v-vc)*409*1.17;
+    const heel=-37+p.wave*7+2.5*p.breath;
+    const y=fixed+(heel-(-p.H+(1-vc)*409*1.17))*max(0,(v-.42)/.58)
+              +p.bob*sphere*belly*.62;
     return [x,y];
   }
   function footPoint(p,i,u,v){
@@ -756,50 +770,71 @@ globalThis.Flux.custom = {
     const fixed=s*(i?350:389)-contact[0];
     // Keep the descent above the surface until the hit cue, even when
     // foreshortening makes the unrestrained FK solution reach it too early.
-    const prehit=p.t<8?pulse(7.62,7.83,8,8.02,p.t)*(8-p.t)*745:0;
+    const prehit=p.t<8?pulse(7.62,7.83,8,8.02,p.t)*(8-p.t)*1080:0;
     const skim=i?0:pulse(3.835,3.875,3.93,3.99,p.t);
-    const lift=(1-hold)*(1-skim)*(16+19*(i?1:0));
+    const lift=(1-hold)*(1-skim)*(i?38:24+21*beat(p.t,4.82,.18));
     const elbow=[lerp(natural[0],fixed,hold),min(floor-pad-max(lift,prehit),lerp(natural[1],floor-pad,hold))];
     const fist=add(elbow,heel);
     const tip=add(elbow,contact);
     return {base,elbow,fist,tip,angle,size,pivot,hold,clear:floor-pad-elbow[1],depth:scale};
   }
-  // One local transform drives both the upper limb and its two woven rope sockets.
-  function upperFrame(i,k){
-    const A=i?[620,528]:[227,542],B=i?[651,784]:[152,780];
-    const twist=dir(k.base,k.elbow)-90,local=90-dir([0,0],[A[0]-B[0],B[1]-A[1]]);
-    const sy=max(.49,dist(k.base,k.elbow)/dist(A,B)),sx=(i?.647:.684)*(1+.06*k.depth);
-    const at=(x,y)=>{const v=rot([A[0]-x,y-A[1]],local);return move(k.base,[sx*v[0],sy*v[1]],twist)};
-    return {A,twist,local,sx,sy,at};
+  // Independent shoulder plates sit on the clavicles. Only part of upper-arm
+  // elevation reaches a plate; the woven cord inherits this same transform.
+  function pauldron(p,i,k){
+    const s=i?-1:1,d=sub(k.elbow,k.base);
+    const raise=Math.atan2(s*d[0],d[1])/rad;
+    const shrug=ease(52,113,raise);
+    const angle=.32*p.lean-s*clamp(.25*(raise-20),-16,26);
+    const pin=i?[629,546]:[224,543],size=i?.649:.682;
+    const origin=add(k.base,[(13+16*shrug)*s,-9-23*shrug]);
+    return {origin,angle,pin,size};
+  }
+  function plateSocket({origin,angle,pin,size},x,y){
+    return move(origin,[(pin[0]-x)*size,(y-pin[1])*size],angle);
   }
   function solve(p){
-    const core=bodyPoint(p,(610-415)/418,(118-5)/409);
-    const neck=[core[0]+(p.face-1)*22+11,core[1]-58+p.lean*.55+3*p.wave];
+    const core=bodyPoint(p,...coreUV);
     const turn=clamp(p.face,-1,1);
-    const headAngle=p.nod*.60+p.lean*.55;
+    const frontal=ease(-.6,.95,turn),bow=-p.nod*frontal;
+    const neck=[core[0]+(turn-1)*14,core[1]-70+.36*bow+2*p.wave];
+    // A nod becomes vertical travel when looking directly at the camera.
+    const headAngle=p.nod*lerp(.56,.045,frontal)+p.lean*.36;
     const head=heads[p.view];
     const [ox,oy,w,h]=head.box;
     // A gaze rail ties the painted near eye to the same smooth motion across
     // the four mouth / cheek views. The rear plane follows a smaller amount.
-    const gaze=curve([[-1,-75],[-.35,-39],[.4,-10],[1,42]],turn)[0];
+    const [gaze,farGaze]=curve([[-1,-76,-141],[-.35,-39,-132],[.4,-10,-101],[1,41.71,-40.74]],turn);
+    // Match the mask's red ridge independently of the eye spacing. Without this
+    // third anchor the ridge moves by 25 units even with both pupils registered.
+    const ridgeX=[73,716,147,946][p.view],ridgeU=(ridgeX-ox)/w;
+    const ridgeGoal=curve([[-1,-123],[-.35,-114],[.05,-99],[.4,-80],[.72,-32],[1,0]],turn)[0];
+    const ridgeShift=ridgeGoal-(ridgeX-head.pin[0])*head.scale;
     const dx=gaze-(head.eyes[0][0]-head.pin[0])*head.scale;
+    const fx=head.eyes.length===2?farGaze-(head.eyes[1][0]-head.pin[0])*head.scale:dx;
     const dy=lerp(-101,-109,(turn+1)*.5)-(head.eyes[0][1]-head.pin[1])*head.scale;
+    const eyeU=head.eyes.map(q=>(q[0]-ox)/w);
+    const faceColumns=[0,...(eyeU.length===2?[eyeU[1]]:[]),ridgeU,eyeU[0],.82,1];
     function faceUV(u,v){
-      const sideWeight=.36+.64*ease(.04,.40,u)*(1-ease(.72,1,u));
+      const focus=p.view===0?dx:u<ridgeU
+        ?lerp(fx,ridgeShift,clamp((u-eyeU[1])/(ridgeU-eyeU[1])))
+        :lerp(ridgeShift,dx,clamp((u-ridgeU)/(eyeU[0]-ridgeU)));
       const plane=ease(.13,.42,v)*(1-ease(.72,.97,v));
-      return [(ox+w*u-head.pin[0])*head.scale+dx*sideWeight*(.15+.85*plane),
-        (oy+h*v-head.pin[1])*head.scale+dy*plane];
+      return [(ox+w*u-head.pin[0])*head.scale+focus*(.10+.90*plane),
+        (oy+h*v-head.pin[1])*head.scale+(dy+.42*bow)*plane];
     }
     const eyes=head.eyes.map(([x,y])=>move(neck,faceUV((x-ox)/w,(y-oy)/h),headAngle));
-    const front=[p.x+177+min(p.yaw,0)*77,p.H*-1-16+11*p.yaw-43*beat(p.t,3.90,.086)];
-    const back=[p.x-166+(-1+max(p.yaw,-1))*12,-p.H-18-7*p.yaw];
+    const across=pulse(3.645,4.085,4.25,5.16,p.t),raise=pulse(5.65,6.74,7.50,7.94,p.t);
+    const front=[p.x*.78+188+min(p.yaw,0)*36-140*across,
+      -p.H-17-10*raise-55*beat(p.t,3.89,.148)+12*across];
+    const back=[p.x*.46-186+51*across+10*raise,-p.H-12-16*raise+18*across];
     const arms=[arm(p,0,front),arm(p,1,back)];
-    const shell=[p.x*.7+40-54*turn,-p.H+21+p.bob*.24];
+    const shell=[p.x*.65+38*(1-p.yaw),-p.H+21+p.bob*.24];
     const feet=[0,1].map(i=>footPoint(p,i,.5,1));
     const root=bodyPoint(p,.5,.8);
-    const link=upperFrame(0,arms[0]);
+    const plates=arms.map((arm,i)=>pauldron(p,i,arm));
+    const link=plates[0];
     const ties=[0,1].map(k=>{
-      const out=[k?link.at(250,611):link.at(289,597)],N=8;
+      const out=[k?plateSocket(link,252,611):plateSocket(link,291,624)],N=8;
       for(let j=0;j<N;j++){
         const q=(j+.5)/N,delay=mod(p.t-.036*j-.075*k,duration);
         const [lastX,lastH]=curve(mass,delay);
@@ -809,7 +844,7 @@ globalThis.Flux.custom = {
       }
       return out;
     });
-    return {core,root,neck,shell,arms,feet,ties,eyes,headAngle,faceUV};
+    return {core,root,neck,shell,arms,feet,ties,eyes,headAngle,faceUV,faceColumns,plates};
   }
   function rebound(t){return t<8?0:sin((t-8)*19)*exp(-(t-8)*3)}
   function tile(g,img,box,a,p,angle,sx,sy=sx){
@@ -819,14 +854,15 @@ globalThis.Flux.custom = {
   }
   // Scan-convert a weighted 2D surface using affine bands. All cells in a row
   // share the same top and bottom edges. Common-point UVs drive the light pass.
-  function surface(g,img,box,point,columns,n){
+  function surface(g,img,box,point,columns,n,trim){
     const [x,y,w,h]=box;
     g.save();const mat=g.getTransform();
     for(let j=0;j<n;j++){
       const v=j/n,next=(j+1)/n;
-      let a=point(columns[0],v),b=point(columns[0],next);
+      const start=trim?trim(y+v*h):0;
+      let a=point(start,v),b=point(start,next);
       for(let k=1;k<columns.length;k++){
-        const u=columns[k-1],u2=columns[k],c=point(u2,v),d=point(u2,next);
+        const u=k===1?start:columns[k-1],u2=columns[k],c=point(u2,v),d=point(u2,next);
         const sw=w*(u2-u),sh=h/n,ox=k===columns.length-1?0:.66,oy=j===n-1?0:.81;
         g.setTransform(mat.a,mat.b,mat.c,mat.d,mat.e,mat.f);
         const shear=(b[0]+d[0]-a[0]-c[0])/2;
@@ -838,12 +874,32 @@ globalThis.Flux.custom = {
     }
     g.restore();
   }
-  function upper(g,a,i,k){
-    const key=i?'distant':'bicep';
-    const {A,twist,local,sx,sy}=upperFrame(i,k);
-    g.save();g.translate(...k.base);g.rotate(twist*rad);g.scale(sx,sy);g.rotate(local*rad);g.scale(-1,1);
-    const [x,y,w,h]=regions[key];
-    g.drawImage(i?a.shade:a.atlas,x,y,w,h,x-A[0],y-A[1],w,h);g.restore();
+  // The two parts share atlas space but have separate silhouettes and pivots.
+  const capEdges=[
+    [[80,420],[370,420],[370,680],[289,681],[270,673],[249,655],[230,645],[217,621],
+     [207,592],[205,567],[180,566],[152,577],[128,597],[119,580],[80,567]],
+    [[487,425],[778,425],[778,590],[744,574],[723,549],[701,548],[681,559],
+     [667,577],[636,587],[610,582],[596,568],[548,550],[533,531],[509,554],[484,549]]
+  ];
+  const muscleEdges=[
+    [[71,602],[200,602],[216,631],[230,651],[253,670],[279,682],[305,694],[305,830],[70,830]],
+    [[491,565],[551,565],[591,577],[619,592],[656,592],[705,568],[773,576],[773,832],[491,832]]
+  ];
+  function piece(g,img,box,pts){
+    g.beginPath();g.moveTo(...pts[0]);for(let j=1;j<pts.length;j++)g.lineTo(...pts[j]);
+    g.closePath();g.clip();g.drawImage(img,...box,...box);
+  }
+  function upper(g,a,i,r){
+    const key=i?'distant':'bicep',k=r.arms[i],c=r.plates[i];
+    const A=i?[637,603]:[164,620],B=i?[649,777]:[152,779];
+    const local=90-dir([0,0],[A[0]-B[0],B[1]-A[1]]);
+    const sy=dist(k.base,k.elbow)/dist(A,B),sx=(i?.70:.765)*(1+.05*k.depth);
+    g.save();g.translate(...k.base);g.rotate((dir(k.base,k.elbow)-90)*rad);
+    g.scale(-sx,sy);g.rotate(-local*rad);g.translate(-A[0],-A[1]);
+    piece(g,i?a.shade:a.atlas,regions[key],muscleEdges[i]);g.restore();
+    g.save();g.translate(...c.origin);g.rotate(c.angle*rad);
+    g.scale(-c.size,c.size);g.translate(-c.pin[0],-c.pin[1]);
+    piece(g,i?a.middle:a.atlas,regions[key],capEdges[i]);g.restore();
   }
   function tassel(g,a,points){
     const scale=dist(points[0],points[1])/49;
@@ -853,16 +909,26 @@ globalThis.Flux.custom = {
     }
     tile(g,a.atlas,[967,570,156,255],[1043,593],points[4],dir(points[4],points[8])-90,scale,scale*.94);
   }
-  function actor(g,a,p,r){
+  function actor(g,a,p,r,lightChest){
     const lower=i=>{const k=r.arms[i];tile(g,i?a.middle:a.atlas,regions[i?'other':'heavy'],k.pivot,k.elbow,k.angle,k.size)};
     const h=heads[p.view];
     tile(g,a.shade,regions.shell,[1034,251],r.shell,p.lean*.57,1.43,1.19);
-    upper(g,a,1,r.arms[1]);lower(1);
+    upper(g,a,1,r);lower(1);
     for(const i of [1,0])surface(g,i?a.shade:a.middle,regions.leg,(u,v)=>footPoint(p,i,u,v),[0,1],15);
-    surface(g,a.atlas,regions.torso,(u,v)=>bodyPoint(p,u,v),[0,.24,.47,.71,1],30);
+    // At the level of the shoulders the neighboring head's antlers extend
+    // into the rectangular torso UV. Exclude them at the mesh boundary.
+    surface(g,a.atlas,regions.torso,(u,v)=>bodyPoint(p,u,v),bodyCols,36,y=>y<110?31/418:y<128?15/418:0);
     g.save();g.translate(...r.neck);g.rotate(r.headAngle*rad);
-    surface(g,a.faces,h.box,r.faceUV,[0,.2,.42,.69,.87,1],24);g.restore();
-    upper(g,a,0,r.arms[0]);
+    surface(g,a.faces,h.box,r.faceUV,r.faceColumns,28);g.restore();
+    // The raised leading edge of the breastplate covers the neck seam.
+    g.save();g.translate(...r.core);g.scale(1.17*(.93+.07*(p.yaw+1)*.5),1.17);
+    g.translate(-610,-118);
+    piece(g,a.atlas,regions.torso,[[557,116],[568,92],[578,83],[576,68],[591,77],
+      [606,71],[624,48],[628,71],[641,76],[655,68],[648,88],[660,99],[660,125],[627,145],[580,142]]);
+    g.restore();
+    // Keep the luminous medallion behind the front arm, including its rim.
+    if(lightChest)lightChest(g,p,r);
+    upper(g,a,0,r);
     tassel(g,a,r.ties[1]);tassel(g,a,r.ties[0]);lower(0);
   }
   function bones(g,p,r){
@@ -872,16 +938,19 @@ globalThis.Flux.custom = {
       for(const v of pts){circle(g,v,s*7,'#101832');circle(g,v,s*4.5,col)}
     }
     g.save();g.lineJoin='round';g.lineCap='round';
-    for(const v of [.12,.28,.45,.65,.8,.96])stroke(g,[0,.24,.47,.71,1].map(u=>bodyPoint(p,u,v)),'#ffe17b',1.6);
-    for(const u of [.08,.24,.47,.71,.92])stroke(g,[.12,.28,.45,.65,.8,.96].map(v=>bodyPoint(p,u,v)),'#ffe17b',1.6);
+    const guide=[.12,coreUV[1],.42,.65,.8,.96];
+    for(const v of guide)stroke(g,bodyCols.map(u=>bodyPoint(p,u,v)),'#ffe17b',1.6);
+    for(const u of bodyCols.slice(1,-1))stroke(g,guide.map(v=>bodyPoint(p,u,v)),'#ffe17b',1.6);
     for(let i of [1,0]){
       const k=r.arms[i],col=i?'#ff8750':'#53ffea';
       path([r.root,footPoint(p,i,.5,.25),r.feet[i]],col);
       path([r.core,k.base,k.elbow,k.fist],col);
+      const cap=r.plates[i];
+      path([move(cap.origin,[-43,0],cap.angle),cap.origin,move(cap.origin,[43,0],cap.angle)],'#ffdc6d',.66);
     }
     path([r.root,r.core,r.neck,r.eyes[0]],'#ffdc6d');r.ties.forEach(q=>path(q,'#ff96e7',.58));g.restore();
   }
-  F.Tide={prepare,regions,heads,duration,sample,solve,bodyPoint,footPoint,actor,bones};
+  F.Tide={prepare,regions,heads,duration,bodyCols,coreUV,sample,solve,bodyPoint,footPoint,actor,bones};
 })(globalThis.Flux);
 
 </script>
@@ -1070,15 +1139,17 @@ globalThis.Flux.custom = {
     }
     g.restore();
   }
-  function eyes(g,p,r){
+  function chestLight(g,p,r){
     const {t,eye}=p, charge=pulse(5.5,6.6,7.99,8.53,t);
     g.save();g.globalCompositeOperation='lighter';
     const energy=eye*(.68+.32*sin(t*PI*4)**2);
-    for(const [x,y] of r.eyes){
+    for(const [i,[x,y]] of r.eyes.entries()){
+      g.globalAlpha=i&&p.view===1?.12:1;
       const a=beat(t,2.075,.136)+beat(t,7.5,.125);
       halo(g,[x,y],36,21,'#ff6916',eye);halo(g,[x,y],44+108*a,2+3*a,'#ffad34',eye*(.75+.25*a));
       if(a>.03)spark(g,x,y,16*a,pearl);
     }
+    g.globalAlpha=1;
     halo(g,r.core,118,117,'#ff5710',.77*energy);
     halo(g,r.core,50,52,gold,energy*.72);
     halo(g,r.core,218+82*charge,4.4,'#ffd054',energy*charge);
@@ -1088,7 +1159,14 @@ globalThis.Flux.custom = {
       const a=t*1.66+TAU*j/9;
       oval(g,x,y,53,47,pearl,1.6,a,a+.29,p.lean*.012);
     }
+    g.restore();
+  }
+  function armLight(g,p,r){
+    const t=p.t,charge=pulse(5.5,6.6,7.99,8.53,t);
+    if(!charge)return;
+    g.save();g.globalCompositeOperation='lighter';
     for(const arm of r.arms){
+      g.globalAlpha=1;
       halo(g,arm.fist,148,138,blue,charge*.52);
       halo(g,arm.elbow,152,131,cyan,charge*.3);
       for(let j=0;j<18;j++){
@@ -1205,8 +1283,8 @@ globalThis.Flux.custom = {
     }
     local(()=>{
       if(!clean){gate(g,p,r);rising(g,p,r);surge(g,a,p,false);pool(g,p,r)}
-      T.actor(g,a,p,r);
-      if(!clean){arcs(g,p,r);eyes(g,p,r)}
+      T.actor(g,a,p,r,clean?null:chestLight);
+      if(!clean){arcs(g,p,r);armLight(g,p,r)}
     });
     if(!clean){
       reflect(g,a,cam,t);shimmer(g,cam,p);

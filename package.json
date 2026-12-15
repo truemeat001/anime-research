@@ -12,6 +12,7 @@
     "video:tide": "node tools/tide-render.cjs stage",
     "study:tide": "node tools/tide-render.cjs study",
     "test:tide-page": "node tests/tide-page.cjs",
+    "test:tide-raster": "node tests/tide-raster.cjs",
     "pack:stride": "node tools/stride-audio.cjs && node tools/pack.cjs --stride",
     "video:stride": "node tools/render.cjs stride stage",
     "bake:stride": "node tools/stride-bake.cjs",
