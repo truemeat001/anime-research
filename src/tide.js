@@ -10,23 +10,16 @@
     bicep:[76,419,298,409], distant:[484,419,292,412],tie:[967,420,156,405],
     heavy:[477,833,299,418], other:[78,831,270,417], leg:[898,833,312,400]
   };
-  const heads=[
-    {box:[10,5,605,535],pin:[315,485],scale:.513,eyes:[[166,292]]},
-    {box:[643,7,609,540],pin:[937,488],scale:.514,eyes:[[860,285],[679,294]]},
-    {box:[6,567,619,576],pin:[314,1080],scale:.481,eyes:[[293,855],[104,859]]},
-    // The first eye is always the same anatomical eye. At full face it is
-    // on screen right, not the first eye encountered from the left of the atlas.
-    {box:[631,562,627,581],pin:[945,1081],scale:.485,eyes:[[1031,855],[861,855]]}
-  ];
+  const headRig=F.TideHead;
   // The brightest and darkest layers use identical UVs. Paint darkness selectively
   // on the far side, and keep the saturated corals and ivory areas intact.
-  function prepare({atlas,faces,bg,surge},make){
+  function prepare({atlas,faces,bg,surge,whale},make){
     const tinted=(color,amount)=>{
       const target=make(atlas.width,atlas.height),g=target.getContext('2d');
       g.drawImage(atlas,0,0);g.globalCompositeOperation='source-atop';
       g.globalAlpha=amount;g.fillStyle=color;g.fillRect(0,0,atlas.width,atlas.height);return target;
     };
-    return {atlas,faces,bg,make,surge,shade:tinted('#091c3e',.24),middle:tinted('#0d243a',.09)};
+    return {atlas,faces,bg,make,surge,whale,shade:tinted('#091c3e',.24),middle:tinted('#0d243a',.09)};
   }
   // Time, body X, chest height, yaw (-1 profile to +1 frontal),
   // bend from the hips, nod, shape of the belly, eye and core intensity.
@@ -97,7 +90,30 @@
     [8,59,7,170,1.06,1],[8.18,64,7,169,1.01,1],[8.65,54,7,162,.94,1],
     [10.25,48,7,167,.91,1],[12,54,7,164,.91,1]
   ];
-  function sample(time){
+  // Head direction, additional pitch, roll and gaze offset. On the pickup
+  // the eyes find the arc before the shoulders move. The head drops through
+  // the fast turn, then looks up to follow the animal across the sky.
+  const intent=[
+    [0,.204,-.8,-.65,0],[.74,.245,0,-.59,-.24],
+    [1.45,-.017,-1.9,-.60,-.60],[1.82,-.347,-2.2,-.30,-.42],
+    [1.97,-.401,1.6,.18,.88],[2.21,-.30,2.6,1.08,.77],
+    [2.47,-.131,-1.0,.91,.32],[2.77,.18,-2.35,1.0,.48],
+    [3.14,.686,-1.45,1.45,.24],[3.44,.954,1.5,.28,-.36],
+    [3.56,.875,-.16,-.65,-1],[3.73,.218,-3.9,-2.1,-.96],
+    [3.92,-.767,-1.35,-.84,-.38],[4.082,-.994,1.24,.65,0],
+    [4.29,-.926,.27,.9,.06],[4.55,-.839,-1.25,.4,.93],
+    [4.91,-.332,-1.42,-.1,.95],[5.23,.20,-1.7,-1.1,.39],
+    [5.43,.444,.78,-1.4,.64],[5.84,.681,2.86,.12,.56],
+    [6.24,.929,2.1,.75,.30],[6.61,1,1.15,.08,-.16],
+    [6.90,.999,.1,-.23,-.34],[7.18,.933,-.52,-.35,-.42],
+    [7.48,.951,1.22,.4,0],[7.67,.859,-1,-.7,-.67],
+    [7.95,.559,-2.2,-1.1,-.27],[8.115,.49,-1.52,-.31,0],
+    [8.426,.592,1.32,.77,.25],[8.69,.528,-.6,.20,.39],
+    [9.37,.42,.6,-.41,-.26],[9.78,.118,-1,-.62,-.78],
+    [10.32,.079,-1.1,-.83,-.14],[10.87,.135,.8,-.05,.2],
+    [11.42,.182,-.26,-.45,0],[12,.204,-.8,-.65,0]
+  ];
+  function sample(time,faceOverride){
     const t=mod(time,duration),[x,H,yaw,lean,nod,width,glow]=curve(mass,t);
     const recoil=(at,rate,fall)=>t>=at?sin((t-at)*rate)*exp(-fall*(t-at)):0;
     const wave=recoil(4.02,22,4.1)*.52+recoil(8,24,3.7);
@@ -105,11 +121,16 @@
     const [lagX,lagH,lagYaw]=curve(mass,mod(t-.105,duration));
     const drift=clamp((lagX-x)*.32,-43,43);
     const bob=clamp((H-lagH)*.16,-14,14)+wave*12;
-    const [,,face]=curve(mass,mod(t+.067,duration));
+    const [facing,dip,roll,gaze]=curve(intent,t);
+    const face=Number.isFinite(faceOverride)?clamp(faceOverride,-1,1):facing;
+    // A label for the four orientation sectors retained by the pose audit.
+    // No renderer selects a drawing or changes opacity from this integer.
     const view=face<-.68?0:face<.05?1:face<.72?2:3;
+    const aperture=(.14+.86*pulse(1.87,2.022,10.47,11.63,t))*
+      (1-.65*beat(t,3.732,.066)-.84*beat(t,5.328,.09)-.64*beat(t,8.064,.105));
     const eye=clamp(glow+beat(t,2,.09)*.48);
     const breath=sin(tau(t)*3);
-    return {t,x,H,yaw,lean,nod,width:swell,glow,bob,drift,wave,face,view,eye,lagYaw,breath,
+    return {t,x,H,yaw,lean,nod,width:swell,glow,bob,drift,wave,face,view,eye,lagYaw,breath,dip,roll,gaze,aperture,
       near:curve(nearKeys,t),far:curve(farKeys,t)};
   }
   function tau(t){return TAU*t/duration}
@@ -183,35 +204,7 @@
   }
   function solve(p){
     const core=bodyPoint(p,...coreUV);
-    const turn=clamp(p.face,-1,1);
-    const frontal=ease(-.6,.95,turn),bow=-p.nod*frontal;
-    const neck=[core[0]+(turn-1)*14,core[1]-70+.36*bow+2*p.wave];
-    // A nod becomes vertical travel when looking directly at the camera.
-    const headAngle=p.nod*lerp(.56,.045,frontal)+p.lean*.36;
-    const head=heads[p.view];
-    const [ox,oy,w,h]=head.box;
-    // A gaze rail ties the painted near eye to the same smooth motion across
-    // the four mouth / cheek views. The rear plane follows a smaller amount.
-    const [gaze,farGaze]=curve([[-1,-76,-141],[-.35,-39,-132],[.4,-10,-101],[1,41.71,-40.74]],turn);
-    // Match the mask's red ridge independently of the eye spacing. Without this
-    // third anchor the ridge moves by 25 units even with both pupils registered.
-    const ridgeX=[73,716,147,946][p.view],ridgeU=(ridgeX-ox)/w;
-    const ridgeGoal=curve([[-1,-123],[-.35,-114],[.05,-99],[.4,-80],[.72,-32],[1,0]],turn)[0];
-    const ridgeShift=ridgeGoal-(ridgeX-head.pin[0])*head.scale;
-    const dx=gaze-(head.eyes[0][0]-head.pin[0])*head.scale;
-    const fx=head.eyes.length===2?farGaze-(head.eyes[1][0]-head.pin[0])*head.scale:dx;
-    const dy=lerp(-101,-109,(turn+1)*.5)-(head.eyes[0][1]-head.pin[1])*head.scale;
-    const eyeU=head.eyes.map(q=>(q[0]-ox)/w);
-    const faceColumns=[0,...(eyeU.length===2?[eyeU[1]]:[]),ridgeU,eyeU[0],.82,1];
-    function faceUV(u,v){
-      const focus=p.view===0?dx:u<ridgeU
-        ?lerp(fx,ridgeShift,clamp((u-eyeU[1])/(ridgeU-eyeU[1])))
-        :lerp(ridgeShift,dx,clamp((u-ridgeU)/(eyeU[0]-ridgeU)));
-      const plane=ease(.13,.42,v)*(1-ease(.72,.97,v));
-      return [(ox+w*u-head.pin[0])*head.scale+focus*(.10+.90*plane),
-        (oy+h*v-head.pin[1])*head.scale+(dy+.42*bow)*plane];
-    }
-    const eyes=head.eyes.map(([x,y])=>move(neck,faceUV((x-ox)/w,(y-oy)/h),headAngle));
+    const head=headRig.pose(p,core);
     const across=pulse(3.645,4.085,4.25,5.16,p.t),raise=pulse(5.65,6.74,7.50,7.94,p.t);
     const front=[p.x*.78+188+min(p.yaw,0)*36-140*across,
       -p.H-17-10*raise-55*beat(p.t,3.89,.148)+12*across];
@@ -233,7 +226,7 @@
       }
       return out;
     });
-    return {core,root,neck,shell,arms,feet,ties,eyes,headAngle,faceUV,faceColumns,plates};
+    return {core,root,shell,arms,feet,ties,plates,...head};
   }
   function rebound(t){return t<8?0:sin((t-8)*19)*exp(-(t-8)*3)}
   function tile(g,img,box,a,p,angle,sx,sy=sx){
@@ -300,15 +293,15 @@
   }
   function actor(g,a,p,r,lightChest){
     const lower=i=>{const k=r.arms[i];tile(g,i?a.middle:a.atlas,regions[i?'other':'heavy'],k.pivot,k.elbow,k.angle,k.size)};
-    const h=heads[p.view];
     tile(g,a.shade,regions.shell,[1034,251],r.shell,p.lean*.57,1.43,1.19);
     upper(g,a,1,r);lower(1);
     for(const i of [1,0])surface(g,i?a.shade:a.middle,regions.leg,(u,v)=>footPoint(p,i,u,v),[0,1],15);
     // At the level of the shoulders the neighboring head's antlers extend
     // into the rectangular torso UV. Exclude them at the mesh boundary.
     surface(g,a.atlas,regions.torso,(u,v)=>bodyPoint(p,u,v),bodyCols,36,y=>y<110?31/418:y<128?15/418:0);
+    if(lightChest)F.halo(g,add(r.neck,[3,7]),138,59,'#071329',.78);
     g.save();g.translate(...r.neck);g.rotate(r.headAngle*rad);
-    surface(g,a.faces,h.box,r.faceUV,r.faceColumns,28);g.restore();
+    headRig.paint(g,a,r);g.restore();
     // The raised leading edge of the breastplate covers the neck seam.
     g.save();g.translate(...r.core);g.scale(1.17*(.93+.07*(p.yaw+1)*.5),1.17);
     g.translate(-610,-118);
@@ -337,7 +330,16 @@
       const cap=r.plates[i];
       path([move(cap.origin,[-43,0],cap.angle),cap.origin,move(cap.origin,[43,0],cap.angle)],'#ffdc6d',.66);
     }
-    path([r.root,r.core,r.neck,r.eyes[0]],'#ffdc6d');r.ties.forEach(q=>path(q,'#ff96e7',.58));g.restore();
+    path([r.root,r.core,r.neck,r.ridge,r.nose],'#ffdc6d',.89);
+    const at=q=>move(r.neck,q,r.headAngle);
+    for(const i of [1,0]){
+      const c=r.corals[i],colour=i?'#ff9a70':'#75ffeb';
+      path([r.neck,at(c.root),at(c.tip)],colour,.60);
+      g.globalAlpha=i?.20+.80*r.eyeLight[1]:1;
+      path([r.ridge,r.eyes[i]],colour,.64);
+      g.globalAlpha=1;
+    }
+    r.ties.forEach(q=>path(q,'#ff96e7',.58));g.restore();
   }
-  F.Tide={prepare,regions,heads,duration,bodyCols,coreUV,sample,solve,bodyPoint,footPoint,actor,bones};
+  F.Tide={prepare,regions,headRig,duration,bodyCols,coreUV,sample,solve,bodyPoint,footPoint,actor,bones};
 })(globalThis.Flux);

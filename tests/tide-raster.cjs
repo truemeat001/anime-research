@@ -21,9 +21,15 @@ function flood(start,tag){
 (async()=>{
   const assets=await loadTide();
   let largestLoosePart=0;
-  for(let frame=0;frame<T.duration*60;frame++){
+  const poses=Array.from({length:T.duration*60},(_,frame)=>[frame/60,undefined]);
+  // Test arbitrary user-selected angles while the body stays at each extreme.
+  for(const t of [0,2.075,3.9,6.9,8.105]){
+    for(let i=0;i<=24;i++)poses.push([t,i/12-1]);
+  }
+  for(const [frame,[t,face]] of poses.entries()){
     ctx.reset();
-    const {cam,r}=T.render(ctx,assets,frame/60,{alpha:true});
+    const {cam,r}=T.render(ctx,assets,t,{alpha:true,face});
+    if(face!==undefined)assert(Math.abs(r.head.yaw*180/Math.PI-39*(1-face))<1e-6);
     const pixels=ctx.getImageData(0,0,w,h).data;
     for(let i=0;i<mask.length;i++)mask[i]=pixels[4*i+3]>=128?1:0;
     // A transparent border also prevents wraparound in the flood fill.
@@ -43,8 +49,9 @@ function flood(start,tag){
     for(let k=mask.indexOf(1);k>=0;k=mask.indexOf(1,k+1)){
       const area=flood(k,3);
       largestLoosePart=Math.max(largestLoosePart,area);
-      assert(area<32,'Detached patch of '+area+' pixels at frame '+frame);
+      // A 15-18 pixel island here previously revealed a clipped coral tip.
+      assert(area<8,'Detached patch of '+area+' pixels at frame '+frame);
     }
   }
-  console.log({frames:T.duration*60,width:w,height:h,largestLoosePart});
+  console.log({frames:T.duration*60,manual:poses.length-T.duration*60,width:w,height:h,largestLoosePart});
 })().catch(e=>{console.error(e);process.exitCode=1});

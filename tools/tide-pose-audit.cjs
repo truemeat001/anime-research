@@ -6,6 +6,14 @@ const {hypot,min,max,abs,cos,sin,PI}=Math;
 const distance=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
 const nearEye=[[166,292],[860,285],[293,855],[1031,855]];
 function eyePosition(T,p,r,mark){
+  if(T.headRig){
+    // Reproject the physical point that carries the painted iris without
+    // using either r.eyes[] or the glow. Both sides share the same texture.
+    const sign=mark[0]===861?-1:1;
+    const v=T.headRig.vertices.find(v=>v.u===294&&v.v===855&&v.side===sign);
+    const [dx,dy]=T.headRig.project(r.head,v),q=r.headAngle*PI/180;
+    return [r.neck[0]+cos(q)*dx-sin(q)*dy,r.neck[1]+sin(q)*dx+cos(q)*dy];
+  }
   const [x,y,w,h]=T.heads[p.view].box;
   const [dx,dy]=r.faceUV((mark[0]-x)/w,(mark[1]-y)/h);
   const q=r.headAngle*PI/180;

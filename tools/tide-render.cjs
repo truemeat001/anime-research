@@ -1,9 +1,9 @@
-// node tools/tide-render.cjs [stage|clean|bones|study|alpha]. No runtime or network needed.
+// node tools/tide-render.cjs [stage|clean|bones|study|alpha|turn]. No runtime or network needed.
 const fs=require('node:fs'),path=require('node:path'),{once}=require('node:events'),{spawn}=require('node:child_process');
 const {T,F,createCanvas,loadTide,save}=require('./tide-lib.cjs');
 require('../src/tide-scene.js');
-const mode=process.argv[2]||'stage',stage=mode==='stage',alpha=mode==='alpha',study=mode==='study';
-if(!['stage','clean','bones','study','alpha'].includes(mode))throw Error('Unknown mode');
+const mode=process.argv[2]||'stage',stage=mode==='stage',alpha=mode==='alpha',study=mode==='study',turn=mode==='turn';
+if(!['stage','clean','bones','study','alpha','turn'].includes(mode))throw Error('Unknown mode');
 const dir='.local/imageio_ffmpeg/binaries';
 const bundled=fs.existsSync(dir)&&fs.readdirSync(dir).find(f=>/^ffmpeg-.*\.exe$/.test(f));
 const ff=process.env.FFMPEG||(bundled?path.resolve(dir,bundled):'ffmpeg');
@@ -31,13 +31,15 @@ function compare(g,a,t){
    g.translate(x,838);g.scale(.66,.66);T.actor(g,a,p,r);
    if(i){g.fillStyle='#03112855';g.fillRect(-710,-1120,1420,1300);T.bones(g,p,r)}
    g.restore();
-   text(i?'02  /  肩肘、接触与软腹网格':'01  /  原画分件与受力姿势',x-424,984,'28px "Microsoft YaHei"',i?'#7aedde':'#ffd18f');
+   text(i?'02  /  头部转向、肩肘和胸腹网格':'01  /  原画分件与受力姿势',x-424,984,'28px "Microsoft YaHei"',i?'#7aedde':'#ffd18f');
  }
  F.stroke(g,[[54,1025],[1866,1025]],'#2f5569',5);
  F.stroke(g,[[54,1025],[54+1812*t/T.duration,1025]],'#ffc272',5);
 }
 (async()=>{
  const a=await loadTide(),cv=createCanvas(width,height),g=cv.getContext('2d');
+ const testTurn=turn&&await require('./tide-turn-compare.cjs').comparison(a,process.argv[3]);
+ const total=fps*(turn?8:T.duration);
  const name='output/TIDEMAKER'+(stage?'':'-'+mode)+(alpha?'.mov':'.mp4');
  fs.mkdirSync('output',{recursive:true});
  const out=spawn(ff,['-loglevel','error','-y','-f','rawvideo','-pixel_format','rgba','-video_size',width+'x'+height,
@@ -48,9 +50,10 @@ function compare(g,a,t){
    {stdio:['pipe','ignore','inherit'],windowsHide:true});
  let err=null;out.stdin.on('error',e=>err=e);
  const done=once(out,'close');
- for(let i=0;i<T.duration*fps;i++){
+ for(let i=0;i<total;i++){
    g.reset();
-   if(study)compare(g,a,i/fps);
+   if(turn)testTurn(g,i/fps);
+   else if(study)compare(g,a,i/fps);
    else T.render(g,a,i/fps,{bones:mode==='bones',clean:!stage,alpha});
    if(err)throw err;
    if(stage&&i===414){
@@ -58,10 +61,11 @@ function compare(g,a,t){
      T.render(c.getContext('2d'),a,i/fps);
      save(c,'output/TIDEMAKER.png');
    }
+   if(turn&&i===116)save(cv,'output/TIDEMAKER-turn.png');
    if(study&&i===212)save(cv,'output/TIDEMAKER-study.png');
    const data=alpha?g.getImageData(0,0,width,height).data:cv.data();
    if(!out.stdin.write(data))await once(out.stdin,'drain');
-   if(i%120===0)console.log(name,i,'/',T.duration*fps);
+   if(i%120===0)console.log(name,i,'/',total);
  }
  out.stdin.end();const [code]=await done;
  if(code||err)throw err||Error('FFmpeg exited with '+code);

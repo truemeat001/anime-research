@@ -2,19 +2,20 @@
 
 ## 潮汐之心 · TIDEMAKER
 
-**[观看 12 秒成片](output/TIDEMAKER.mp4) · [双栏骨骼对照](output/TIDEMAKER-study.mp4) · [离线逐帧播放器](output/TIDEMAKER.html)**
+**[观看 12 秒成片《唤鲸》](output/TIDEMAKER.mp4) · [转头前后对照](output/TIDEMAKER-turn.mp4) · [双栏骨骼对照](output/TIDEMAKER-study.mp4) · [离线逐帧播放器](output/TIDEMAKER.html)**
 
-![潮汐之心 · 月下蓄潮](output/TIDEMAKER.png)
+![潮汐之心 · 星鲸跃过潮池](output/TIDEMAKER.png)
 
-在 GitHub 打开文件后选择下载，双击 HTML 即可离线运行。试着在 3.9 秒看近拳掠水，在 6.9 秒看双臂蓄力，在 8.0 秒打开骨骼和净场，逐帧观察双拳、胸核与腹部的先后变化。
+在 GitHub 下载单个 HTML 文件即可离线播放。打开声音能听到鲸鸣从右侧移向左侧。按 H 跟随头部，拖动朝向滑杆就能定格身体、单独转头。按 B 叠加骨骼。关闭特写后看 6.9 秒的星鲸和 8.0 秒的触水。
 
 [查看修正前后同帧对照](output/TIDEMAKER-pose-review.png) · [转头、肩肘和触水姿势的修正方法](docs/tide.md#姿态复查)
 
 | 阅读入口 | 内容 |
 | --- | --- |
+| [为什么眼位对齐了，转头还是会跳](docs/tide-turn.md) | 固定颈位的对照实验、连续面甲投影、鲸灵骨架、水效与音画节奏 |
 | [从角色图到可信的动作](docs/spine-methods.md) | CGWORLD 七期、16 段正文与 Adglobe 动画制作案例的中文方法整理 |
 | [潮汐之心的制作记录](docs/tide.md) | 关键姿势、受力与回弹、镜头、拟音、复现方式 |
-| [原画、图集与完整提示词](docs/tide-prompts.md) | 从角色设定、关节补面到四个头部角度和水花 |
+| [原画、图集与完整提示词](docs/tide-prompts.md) | 角色设定、关节补面、四个头部角度、波峰与鲸灵分件 |
 | [FLUX 远臂问题和同帧对照](docs/arm-review.md) | 肩点、远臂遮挡、袖口连接、颜色修正与剩余风险 |
 | [SkyCourier 旧研究复核](docs/sky-research-review.md) | 四个分支的归档、复算与适用范围，历史链接需要原仓库权限 |
 

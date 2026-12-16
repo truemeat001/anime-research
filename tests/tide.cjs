@@ -6,7 +6,7 @@ const {inflateSync}=require('node:zlib');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const {audit}=require('../tools/tide-pose-audit.cjs');
-for(const name of ['rig','custom','motion','draw','tide'])require('../src/'+name+'.js');
+for(const name of ['rig','custom','motion','draw','tide-head','tide'])require('../src/'+name+'.js');
 const T=globalThis.Flux.Tide;
 const Hz=120,duration=12,total=Hz*duration,EPS=1e-6;
 const {abs,min,max,cos,sin,hypot,PI}=Math;
@@ -65,7 +65,8 @@ function handY(i,arm){
 
 const distance=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
 const at=t=>{const p=T.sample(t);return {p,r:T.solve(p)}};
-const joints=r=>[r.core,r.root,r.neck,r.shell,...r.arms.flatMap(a=>[a.base,a.elbow,a.fist,a.tip]),...r.feet,...r.ties.flat()];
+const joints=r=>[r.core,r.root,r.neck,r.shell,r.ridge,r.nose,...r.eyes,...r.corals.flatMap(q=>[q.root,q.tip]),
+  ...r.arms.flatMap(a=>[a.base,a.elbow,a.fist,a.tip]),...r.feet,...r.ties.flat()];
 const issues=new Map();
 function check(ok,why,t){
   if(ok)return;
@@ -106,23 +107,30 @@ for(let j=0;j<total;j++){
   samples.push({p,r});
   check([...joints(r),...r.eyes].flat().every(Number.isFinite),'Nonfinite joint',t);
   checkMesh(p);
-  // Check the deformation actually used by the renderer, not the head choice alone.
-  for(let y=0;y<=28;y++){
-    let left=-Infinity;
-    for(const x of r.faceColumns){
-      const pos=r.faceUV(x,y/28);
-      check(pos[0]>left,'Inverted head mesh',t);left=pos[0];
+  // Back-facing polygons are intentional. The two eye sockets belong to
+  // one rigid mask with an 84 unit interocular distance in three dimensions.
+  const {project,pins}=T.headRig;
+  const l=project(r.head,pins[-1]),q=project(r.head,pins[1]);
+  check(abs(hypot(...l.map((x,i)=>x-q[i]))-84)<EPS,'Nonrigid mask during turn',t);
+  check(r.head.yaw>=0&&r.head.yaw<=78*PI/180+EPS,'Yaw out of range',t);
+  check(r.eyeLight[1]<=r.eyeLight[0]&&r.eyeLight.every(x=>x>=0&&x<=1),'Unphysical eye exposure',t);
+  if(r.head.yaw>40*PI/180)check(r.eyeLight[1]===0,'Hidden eye shines through the mask',t);
+  if(j>0){
+    const prior=samples[j-1].r;
+    check(abs(r.head.yaw-prior.head.yaw)<2.25*PI/180,'Turn too fast',t);
+    if(j>1){
+      const prev=samples[j-2].r;
+      check(hypot(...r.nose.map((x,i)=>x-2*prior.nose[i]+prev.nose[i]))<1.2,'Staggered nose arc',t);
     }
   }
   views.add(p.view);
   if(p.view!==priorFace){
     if(priorFace>=0){
-      check(abs(p.view-priorFace)===1,'Skipped head drawing',t);
-      check(t-priorChange>=2/60,'Head exposure shorter than two output frames',t);
+      check(abs(p.view-priorFace)===1,'Skipped orientation sector',t);
+      check(t-priorChange>=2/60,'Skipping through orientation sector',t);
     }
     priorFace=p.view;priorChange=t;summary.faceChanges.push([+t.toFixed(4),p.view]);
   }
-  check(r.eyes.length===T.heads[p.view].eyes.length,'Wrong eye count for head',t);
   for(let i=0;i<2;i++){
     const a=r.arms[i],locked=a.hold>=1-EPS,skimming=i===0&&t>=3.8&&t<=4.08;
     check(a.hold>=0&&a.hold<=1&&a.size>0,'Bad arm scale or constraint weight',t);
@@ -165,7 +173,7 @@ for(let j=0;j<total;j++){
   }
 }
 // Story beats, not a golden copy of the animation's control points.
-assert.equal(views.size,4,'Turn should pass through all four drawn views');
+assert.equal(views.size,4,'Turn should pass through all four orientation sectors');
 const metrics=summary.output60Hz=audit(T);
 assert.equal(metrics.frontTransitions,4,'Missing turn to or from front view');
 assert(metrics.maxFrontStep<10&&metrics.maxEyeStep<24,'Painted eye teleports during head turn');
@@ -173,7 +181,7 @@ assert(metrics.maxFrontOffset<6,'Eye midpoint misses sternum during frontal hold
 assert(metrics.minNearUpper>120&&metrics.minFarUpper>100,'Projected upper arm collapses');
 assert(metrics.maxFistStep<110,'Fist skips across the sweep');
 assert(metrics.minDiskRatio>=.90&&metrics.maxDiskRatio<=1.03,'Soft belly distorts the disk');
-assert.equal(at(3.6).p.view,3,'Expose the frontal drawing before the gesture');
+assert.equal(at(3.6).p.view,3,'Face forward before the gesture');
 assert.equal(at(4.05).p.view,0,'Show the profile at the end of the lateral gesture');
 assert.equal(at(6.9).p.view,3,'Face forward on the second rise');
 assert.equal(at(8).p.view,2,'Read the three-quarter face at impact');
@@ -191,11 +199,7 @@ const seam=t=>max(...joints(at(t).r).map((v,i)=>distance(v,joints(initial)[i])))
 summary.loopLimit=seam(12-1e-7);
 summary.lastDisplayStep=seam(12-1/60);
 assert(summary.loopLimit<.001&&summary.lastDisplayStep<1,'Loop seam');
-function snapshot({p,r}){
-  const {faceUV,...points}=r;
-  return {p,points,cheek:faceUV(.27,.57)};
-}
-for(const j of [1439,254,715,960,338,889,0])assert.deepEqual(snapshot(at(j/Hz)),snapshot(samples[j]),'Seek depends on history');
+for(const j of [1439,254,715,960,338,889,0])assert.deepEqual(at(j/Hz),samples[j],'Seek depends on history');
 console.log(JSON.stringify(summary,(_,v)=>typeof v==='number'?+v.toFixed(6):v,2));
 if(issues.size)throw Error([...issues].map(([k,v])=>k+' ('+v.count+' samples, first '+v.first.toFixed(4)+' s, last '+v.last.toFixed(4)+' s)').join('\n'));
 console.log('OK: meshes, gaze, disk, shoulders, support, sweep, impact, rebound and loop.');
