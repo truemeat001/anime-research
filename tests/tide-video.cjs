@@ -42,6 +42,8 @@ assert.equal(film.duplicates,0,'Repeated entire movie frame');
 assert.equal(film.at,480,'Largest change should be the downbeat');
 assert(film.seam<2,'Unexpected luminance cut at the loop');
 const study=video('-study',320,180,720)();
+const arms=video('-arms',320,180,720)();
+assert.equal(arms.duplicates,0,'Repeated arm comparison frame');
 const panels=video('-turn',640,360,480);
 // Equal crops, excluding labels and the animated input track.
 const before=panels(18,66,298,225),after=panels(324,66,298,225);
@@ -62,5 +64,5 @@ for(let frame=0;frame<720;frame++){
 const correlation=ab/Math.sqrt(aa*bb);
 assert(correlation>.985,'AAC playback drifts relative to source');
 assert(db[480]-db[479]>18,'AAC loses the brief release before the impact');
-console.log(JSON.stringify({film,study,before,after,correlation,hitDB:db.slice(478,482)},
+console.log(JSON.stringify({film,study,arms,before,after,correlation,hitDB:db.slice(478,482)},
   (_,v)=>typeof v==='number'?+v.toFixed(5):v,2));

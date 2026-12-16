@@ -1,5 +1,6 @@
 const {F,createCanvas,save}=require('./lib.cjs'),{loadImage}=require('@napi-rs/canvas');
 require('../src/tide-head.js');
+require('../src/tide-arms.js');
 require('../src/tide.js');
 require('../src/tide-whale.js');
 require('../src/tide-water.js');

@@ -61,7 +61,7 @@
 
 [Smithsonian Ocean 对鲸类游动的说明](https://ocean.si.edu/ocean-life/marine-mammals/whales)是尾鳍与胸鳍分工的参考。天空中的飞行轨迹是为短片设计的。[CGWORLD 第 7 期](https://cgworld.jp/regular/202002-spine7.html)和 [Spine Diamond 示例](https://esotericsoftware.com/spine-examples-diamond)启发了材质与亮面分层。这里从实际角色画面提取边缘，用独立灯光勾出轮廓，把胸口辉光留在前臂之后。[Squirrel Eiserloh 的 GDC 摄影机讲义](https://media.gdcvault.com/gdc2016/Presentations/Eiserloh_Squirrel_JuicingYourCameras.pdf#page=11)介绍了衰减震动。本片横挥用横向回冲，触水用竖向回冲，两者按事件发生至今的时间求值，支持反向拖动。
 
-[舞台测试](../tests/tide-stage.cjs)逐帧单独绘制前景水效。在近眼和胸徽周围的测试椭圆内，最高透明度通道值为 0。近拳和远拳中心小椭圆的平均覆盖峰值分别约为 10.9% 和 17.5%。这项检查只覆盖前景水层。配乐和鲸鸣由[程序合成](../tools/tide-audio.cjs)。在 8 秒前后各取 100 毫秒，原声的均方根电平从约 −38.0 dBFS 升至 −10.3 dBFS。
+[舞台测试](../tests/tide-stage.cjs)逐帧单独绘制前景水效。在近眼和胸徽周围的测试椭圆内，最高透明度通道值为 0。[双臂调整](tide-arms.md)后，近拳和远拳中心小椭圆的平均覆盖峰值分别约为 9.2% 和 17.2%。这项检查只覆盖前景水层。配乐和鲸鸣由[程序合成](../tools/tide-audio.cjs)。在 8 秒前后各取 100 毫秒，原声的均方根电平从约 −38.0 dBFS 升至 −10.3 dBFS。
 
 ## 复现和适用范围
 
@@ -79,10 +79,11 @@ node tools/tide-pack.cjs
 node tests/tide-page.cjs
 node tools/tide-render.cjs stage
 node tools/tide-render.cjs study
+node tools/tide-render.cjs arms
 node tests/tide-video.cjs
 ```
 
-[解码测试](../tests/tide-video.cjs)分别检查三段 MP4 的时长、帧数和分辨率。将对照视频缩至 640 × 360 后，剔除文字和滑杆，在左右各取 298 × 225 的窗口。相邻帧平均亮度绝对差的峰值从 16.72 降到 2.42，量程为 0–255。主片最大亮度变化与声音冲击都落在从零开始计数的第 480 帧，即 8.000 秒。
+[解码测试](../tests/tide-video.cjs)分别检查四段 MP4 的时长、帧数和分辨率。将转头对照视频缩至 640 × 360 后，剔除文字和滑杆，在左右各取 298 × 225 的窗口。相邻帧平均亮度绝对差的峰值从 16.72 降到 2.42，量程为 0–255。主片最大亮度变化与声音冲击都落在从零开始计数的第 480 帧，即 8.000 秒。
 
 对照视频和骨骼版均为静音，主片含 48 kHz 立体声。浏览器按本机性能实时绘制，设备较慢时会跳过部分显示帧，逐帧查看或播放 MP4 可以复核每个采样点。
 

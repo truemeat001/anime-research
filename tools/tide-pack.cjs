@@ -15,7 +15,7 @@ const html=read('tide.html')
     return '<script>\n'+read(file).replace(/<\/script/gi,'<\\/script')+'\n</script>';
   })
   .replace('<body>',()=>'<body>\n<script>globalThis.TIDE_MEDIA='+JSON.stringify(media)+'</script>');
-if(tags.length!==10||/<script\s+src=|<link\s+rel="stylesheet"/i.test(html))throw Error('An offline dependency was not packed');
+if(tags.length!==11||/<script\s+src=|<link\s+rel="stylesheet"/i.test(html))throw Error('An offline dependency was not packed');
 const dest=path.join(root,'output','TIDEMAKER.html');
 fs.mkdirSync(path.dirname(dest),{recursive:true});
 fs.writeFileSync(dest,html,'utf8');

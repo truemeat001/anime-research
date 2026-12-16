@@ -8,7 +8,7 @@
 
 在 GitHub 下载单个 HTML 文件即可离线播放。打开声音能听到鲸鸣从右侧移向左侧。按 H 跟随头部，拖动朝向滑杆就能定格身体、单独转头。按 B 叠加骨骼。关闭特写后看 6.9 秒的星鲸和 8.0 秒的触水。
 
-[查看修正前后同帧对照](output/TIDEMAKER-pose-review.png) · [转头、肩肘和触水姿势的修正方法](docs/tide.md#姿态复查)
+[双臂慢放对照](output/TIDEMAKER-arms.mp4) · [手腕与肘部修正方法](docs/tide-arms.md) · [初版和当前姿势](output/TIDEMAKER-pose-review.png) · [姿态复查](docs/tide.md#姿态复查)
 
 | 阅读入口 | 内容 |
 | --- | --- |

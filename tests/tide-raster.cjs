@@ -42,7 +42,7 @@ function flood(start,tag){
     assert.equal(mask[chest],1,'Missing chest at '+frame);
     flood(chest,2);
     for(const [i,arm] of r.arms.entries()){
-      for(const name of ['base','elbow','fist']){
+      for(const name of ['base','elbow','wrist','fist']){
         assert.equal(mask[index(arm[name])],2,'Disconnected '+name+' of arm '+i+' at '+frame);
       }
     }

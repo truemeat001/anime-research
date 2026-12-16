@@ -951,6 +951,273 @@ globalThis.Flux.custom = {
 
 </script>
 <script>
+// TIDEMAKER arm controls. Atlas dimensions and cue times are specific to
+// this character. The two sleeve axes are measured from hanging vertically.
+(function(F){
+  'use strict';
+  const {sin,cos,abs,PI,hypot,max,min}=Math;
+  const {add,sub,move,rot,dist,dir,rad,mod,clamp,lerp,ease,pulse,beat,curve}=F;
+
+  // t, humerus elevation, bracer elevation, projected upper length,
+  // angle toward the camera, approach, wrist curl and contact weight.
+  // Clavicle, elbow, wrist and knuckles turn on different beats.
+  const nearKeys=[
+    [0,55,4,177,13,0,0,1],[1.89,53,4,177,15,0,0,1],
+    [2.15,48,5,174,11,0,0,1],[2.53,44,10,177,23,.02,-8,.80],
+    [2.84,54,43,182,29,.19,-13,0],[3.13,65,109,183,24,.33,-14,0],
+    [3.43,81,151,181,21,.40,3,0],[3.55,87,155,182,15,.42,11,0],
+    [3.67,71,128,183,24,.52,14,0],[3.78,43,72,181,39,.75,13,0],
+    [3.86,6,14,177,46,.94,6,0],[3.90,-16.5,-15,176,48,1,4,0],
+    [3.99,-56,-72,182,35,.88,6,0],[4.115,-75,-91,190,25,.70,-13,0],
+    [4.26,-68,-83,186,27,.60,-15,0],[4.47,-33,-67,183,38,.54,-9,0],
+    [4.67,21,-56,180,45,.51,-10,0],[4.82,52,-36,179,46,.47,-10,0],
+    [5.03,65,-10,177,38,.34,-7,.09],[5.20,64,4,178,19,.11,-4,.76],
+    [5.38,66,8,180,16,.03,0,1],[5.57,64,9,177,18,.05,0,.90],
+    [5.84,58,36,176,31,.23,-9,0],[6.14,88,62,183,42,.36,-10,0],
+    [6.46,103,128,182,31,.42,-13,0],[6.79,99,166,186,19,.48,4,0],
+    [7.12,96,159,181,25,.45,10,0],[7.28,100,157,179,27,.42,5,0],
+    [7.47,116,177,183,14,.51,8,0],[7.63,111,149,184,19,.60,15,0],
+    [7.80,93,92,181,39,.81,10,0],[7.91,77,39,179,43,.95,4,.24],
+    [7.97,73,10,180,29,.87,-1,.79],[8,71,4,181,21,.77,0,1],
+    [8.14,66,4,177,18,.67,0,1],[8.48,54,4,178,14,.18,0,1],
+    [8.86,55,4,177,13,0,0,1],[12,55,4,177,13,0,0,1]
+  ];
+  const farKeys=[
+    [0,54,7,174,14,0,0,1],[2,44,7,176,10,0,0,1],
+    [3.58,43,7,174,8,.14,0,1],[4.23,47,8,171,19,.08,0,1],
+    [5.47,58,6,173,14,.02,0,1],[5.76,54,16,171,22,.09,-6,.60],
+    [6.02,71,46,172,31,.20,-10,0],[6.32,94,89,179,36,.33,-13,0],
+    [6.61,105,145,181,24,.39,-4,0],[6.95,104,166,185,18,.52,8,0],
+    [7.23,103,155,183,22,.53,9,0],[7.485,114,174,184,13,.62,6,0],
+    [7.67,108,136,180,23,.68,11,0],[7.81,93,88,175,37,.80,13,0],
+    [7.92,78,36,174,39,.89,5,.27],[7.97,71,10,177,26,.84,-2,.73],
+    [8,70,6,177,18,.74,0,1],[8.16,65,6,174,18,.58,0,1],
+    [8.55,54,7,174,14,.11,0,1],[9.1,52,7,173,14,0,0,1],[12,54,7,174,14,0,0,1]
+  ];
+
+  const art=[
+    {upper:[76,419,298,409],lower:[477,833,299,418],shoulder:[167,620],end:[152,779],
+      pivot:[602,875],wrist:[630,1095],knuckle:[628,1198],sole:[661.5,1244.5],
+      rest:1,scale:.695,ground:[389,1],
+      hull:[[488,1171],[489,1177],[490,1180],[504,1210],[507,1216],[512,1221],[515,1223],[517,1224],
+        [520,1225],[569,1240],[574,1241],[587,1242],[648,1244],[661,1244],[704,1238],[710,1236],
+        [714,1234],[734,1222],[740,1216],[742,1213],[746,1205],[759,1175],[760,1171]]},
+    {upper:[484,419,292,412],lower:[78,831,270,417],shoulder:[633,609],end:[649,777],
+      pivot:[254,875],wrist:[203,1095],knuckle:[201,1199],sole:[158.5,1239.5],
+      rest:-3,scale:.618,ground:[-350,-9],
+      hull:[[93,1180],[95,1185],[112,1219],[116,1225],[121,1230],[123,1231],[126,1232],
+        [158,1239],[200,1241],[210,1241],[258,1238],[268,1237],[273,1236],[277,1235],
+        [283,1233],[286,1231],[316,1204],[319,1201],[321,1198],[323,1194],[333,1166],[335,1159]]}
+  ];
+  function sample(t){return {near:curve(nearKeys,t),far:curve(farKeys,t)}}
+
+  // A short transition zone in the water constraint removes the angular
+  // kink of clamping a moving elbow directly to a plane.
+  function nonnegative(x,radius){
+    if(x<=-radius)return 0;
+    if(x>=radius)return x;
+    return (x+radius)**2/(4*radius);
+  }
+  const skimGap=[[3.76,207],[3.81,94],[3.85,18],[3.88,0],[3.926,0],[3.965,49],[4.02,130],[4.08,189]];
+  // A key past impact preserves the downward tangent right up to contact.
+  const strikeGap=[[7.76,422],[7.85,215],[7.91,105],[7.965,43],[8,0],[8.04,-54]];
+
+  function solveArm(p,i,base){
+    const t=p.t,s=i?-1:1,part=art[i],{pivot,wrist:pin,scale,ground}=part;
+    const [upper,lower,L,pitch,z,flex,weight]=i?p.far:p.near;
+    const hold=clamp(weight),load=clamp(325-p.H,-65,55);
+    const brace=i?-9-load*.135-3*beat(t,4.19,.46):3.5+.19*load;
+    const swung=(i?-9:5)-s*lower;
+    const sleeve=lerp(swung,brace,hold),angle=lerp(swung-s*flex,part.rest,hold);
+    const sx=scale*(1+.146*z),sy=scale*(1+.088*z)*cos(pitch*rad);
+    const size=scale*(1+.198*z);
+    const gauntlet=rot([(pin[0]-pivot[0])*sx,(pin[1]-pivot[1])*sy],sleeve);
+    const hand=q=>rot([(q[0]-pin[0])*size,(q[1]-pin[1])*size],angle);
+    const tipDelta=hand(part.sole);
+    const ax=sin(angle*rad)*size,ay=cos(angle*rad)*size;
+    let pad=-Infinity;
+    for(const [x,y] of part.hull)pad=max(pad,(x+.5-pin[0])*ax+(y+.5-pin[1])*ay);
+    const natural=move(base,[0,L],-s*upper);
+    const planted=rot([(part.sole[0]-pin[0])*size,(part.sole[1]-pin[1])*size],part.rest);
+    const aligned=rot([(pin[0]-pivot[0])*sx,(pin[1]-pivot[1])*sy],brace);
+    const locked=ground[0]-planted[0]-aligned[0];
+    const floor=ground[1]-pad-gauntlet[1];
+    const margin=i?27:20+23*beat(t,4.81,.20);
+    let gap=(1-hold)*(margin+nonnegative(floor-natural[1]-margin,28));
+    if(!i&&t>3.76&&t<4.08){
+      gap=lerp(gap,curve(skimGap,t)[0],pulse(3.76,3.84,3.96,4.08,t));
+    }
+    if(t>7.76&&t<8)gap=lerp(gap,curve(strikeGap,t)[0],ease(7.76,7.91,t));
+    const elbow=[lerp(natural[0],locked,hold),floor-gap];
+    const wrist=add(elbow,gauntlet),fist=add(wrist,hand(part.knuckle)),tip=add(wrist,tipDelta);
+    const bend=mod(dir(elbow,wrist)-dir(base,elbow)+180,360)-180;
+    return {base,elbow,wrist,fist,tip,angle,sleeve,bend,sx,sy,size,pitch,pivot:pin,hold,clear:gap,depth:z};
+  }
+  function pauldron(p,i,k){
+    const s=i?-1:1,d=sub(k.elbow,k.base);
+    const raise=Math.atan2(s*d[0],d[1])/rad;
+    const shrug=ease(52,113,raise);
+    const angle=.32*p.lean-s*clamp(.25*(raise-20),-16,26);
+    const pin=i?[629,546]:[224,543],size=i?.649:.682;
+    const origin=add(k.base,[(13+16*shrug)*s,-9-23*shrug]);
+    return {origin,angle,pin,size};
+  }
+  function plateSocket({origin,angle,pin,size},x,y){
+    return move(origin,[(pin[0]-x)*size,(y-pin[1])*size],angle);
+  }
+  function solve(p){
+    const across=pulse(3.645,4.085,4.25,5.16,p.t),raise=pulse(5.67,6.72,7.49,7.94,p.t);
+    const front=[p.x*.78+183+min(p.yaw,0)*34-132*across+12*raise,
+      -p.H-20-23*raise-55*beat(p.t,3.89,.148)+10*across-34*beat(p.t,4.622,.218)];
+    const back=[p.x*.49-180+58*across+11*raise+18*beat(p.t,8.093,.32),-p.H-14-22*raise+23*across];
+    const arms=[solveArm(p,0,front),solveArm(p,1,back)];
+    const plates=arms.map((k,i)=>pauldron(p,i,k));
+    return {arms,plates};
+  }
+  // Shoulder fittings and muscle come from different contours of the same
+  // painting. Round off the proximal end where a high lift exposes the cut.
+  const capEdges=[
+    [[80,420],[370,420],[370,680],[289,681],[270,673],[249,655],[230,645],[217,621],
+     [207,592],[205,567],[180,566],[152,577],[128,597],[119,580],[80,567]],
+    [[487,425],[778,425],[778,590],[744,574],[723,549],[701,548],[681,559],
+     [667,577],[636,587],[610,582],[596,568],[548,550],[533,531],[509,554],[484,549]]
+  ];
+  const muscleEdges=[
+    [[81,676],[88,634],[104,614],[125,601],[151,588],[178,579],[200,582],[210,617],
+     [226,643],[249,663],[275,684],[288,706],[259,831],[74,831]],
+    [[494,646],[516,594],[535,571],[553,565],[591,577],[619,592],[656,592],
+     [697,572],[720,570],[747,586],[762,624],[773,699],[756,832],[491,832]]
+  ];
+  function clip(g,poly){
+    g.beginPath();g.moveTo(...poly[0]);for(let j=1;j<poly.length;j++)g.lineTo(...poly[j]);
+    g.closePath();g.clip();
+  }
+  function plate(g,a,r,i){
+    const c=r.plates[i],box=art[i].upper;
+    g.save();g.translate(...c.origin);g.rotate(c.angle*rad);
+    g.scale(-c.size,c.size);g.translate(-c.pin[0],-c.pin[1]);clip(g,capEdges[i]);
+    g.drawImage(i?a.middle:a.atlas,...box,...box);g.restore();
+  }
+
+  // Transverse muscle sections retain girth in a bent or foreshortened arm.
+  // The source centreline joins the shoulder and elbow exactly; its two ends
+  // are pinned even when the middle bulges or the elbow changes direction.
+  function shape(k,i,y){
+    const {shoulder:A,end:B}=art[i],u=(y-A[1])/(B[1]-A[1]),L=dist(k.base,k.elbow);
+    const belly=pulse(-.27,.29,.48,1,u),joint=pulse(.44,.93,1.02,1.31,u);
+    const curl=sin(k.bend*rad),load=clamp((184-L)/190,-.12,.19);
+    const sx=(i?.739:.789)*(1+.12*k.depth+.49*load+
+      (.06+.15*abs(curl))*belly+(.14+.17*abs(curl))*joint);
+    const bow=sin(PI*clamp(u))*((i?-1:1)*(4+11*k.depth)-6*curl*belly);
+    return {sx,center:lerp(A[0],B[0],u),bow,along:L*u};
+  }
+  function upperLocal(k,i,x,y){
+    const {sx,center,bow,along}=shape(k,i,y);
+    return [bow+(center-x)*sx,along];
+  }
+  function upperPoint(k,i,x,y){
+    return move(k.base,upperLocal(k,i,x,y),dir(k.base,k.elbow)-90);
+  }
+  const muscleRows=art.map(({shoulder,end,upper},i)=>{
+    const limits=[i?563:577,shoulder[1],end[1],upper[1]+upper[3]];
+    const cuts=[];
+    for(const [n,count] of [4,16,5].entries()){
+      for(let j=0;j<count;j++)cuts.push(lerp(limits[n],limits[n+1],j/count));
+    }
+    return [...cuts,limits[3]];
+  });
+  function muscle(g,a,r,i){
+    const k=r.arms[i],tex=i?a.shade:a.atlas;
+    const [x,,w]=art[i].upper,cuts=muscleRows[i];
+    g.save();g.translate(...k.base);g.rotate((dir(k.base,k.elbow)-90)*rad);
+    clip(g,muscleEdges[i].map(v=>upperLocal(k,i,...v)));
+    let first=shape(k,i,cuts[0]);
+    for(let j=0;j+1<cuts.length;j++){
+      const y=cuts[j],step=cuts[j+1]-y,last=shape(k,i,cuts[j+1]);
+      const sx=.5*(first.sx+last.sx),ox=first.bow+(first.center-x)*sx;
+      const skew=(last.bow-first.bow+(last.center-first.center)*sx)/step;
+      const height=step+(j+2===cuts.length?0:.78);
+      g.save();g.transform(-sx,0,skew,(last.along-first.along)/step,ox,first.along);
+      g.drawImage(tex,x,y,w,height,0,0,w,height);g.restore();
+      first=last;
+    }
+    g.restore();
+  }
+  // Under the movable plate use the dark deltoid texture. The rounded
+  // bearing covers the flat edge formerly exposed by an overhead reach.
+  function shoulder(g,a,r,i){
+    const k=r.arms[i],source=i?[646,734]:[147,742];
+    const radius=(i?65:63)*(1+.06*k.depth);
+    g.save();g.translate(lerp(k.base[0],k.elbow[0],.18),lerp(k.base[1],k.elbow[1],.18));
+    g.rotate((dir(k.base,k.elbow)-90)*rad);
+    g.beginPath();g.ellipse(0,0,radius,radius*.97,0,0,2*PI);g.clip();
+    g.drawImage(a.shade,source[0]-43,source[1]-40,86,80,
+      -radius,-radius,2*radius,2*radius);g.restore();
+  }
+  // A short intermediate joint rounds the outside fold without stretching
+  // either the knuckles or the metal shell over the elbow.
+  function elbow(g,a,r,i){
+    const k=r.arms[i],source=i?[651,747]:[148,748],flex=abs(sin(k.bend*rad));
+    const radius=(i?43:47)+5*k.depth+9*flex;
+    g.save();g.translate(...k.elbow);g.rotate((dir(k.base,k.elbow)-90+k.bend*.5)*rad);
+    g.beginPath();g.ellipse(0,0,radius,radius*.88,0,0,PI*2);g.clip();
+    g.drawImage(i?a.shade:a.atlas,source[0]-48,source[1]-44,96,88,
+      -radius,-radius*.88,2*radius,1.76*radius);g.restore();
+  }
+
+  // Blend two rigid frames at the cuff. Distal rows move entirely with the
+  // hand so every contact pixel uses exactly the transform solved above.
+  const rows=[990,1018,1046,1074,1095,1116,1137,1158];
+  const columns=art.map(({lower:[x,,w],wrist:[cx]})=>[x,(x+cx)/2,cx,(cx+x+w)/2,x+w]);
+  function forePoint(k,i,x,y){
+    const {pivot,wrist}=art[i];
+    const a=move(k.elbow,[(x-pivot[0])*k.sx,(y-pivot[1])*k.sy],k.sleeve);
+    const b=move(k.wrist,[(x-wrist[0])*k.size,(y-wrist[1])*k.size],k.angle);
+    const weight=ease(rows[0],rows.at(-1),y);
+    return [lerp(a[0],b[0],weight),lerp(a[1],b[1],weight)];
+  }
+  function wristGrid(k,i){
+    return rows.map(y=>columns[i].map(x=>forePoint(k,i,x,y)));
+  }
+  function triangle(g,img,o,x,y,u,v,du,dv){
+    const ax=(x[0]-o[0])/du,ay=(x[1]-o[1])/du;
+    const bx=(y[0]-o[0])/dv,by=(y[1]-o[1])/dv;
+    const su=du>0?1:-1,sv=dv>0?1:-1;
+    g.save();g.transform(ax,ay,bx,by,o[0],o[1]);
+    g.beginPath();g.moveTo(-1*su,-1*sv);g.lineTo(du+3*su,-1*sv);
+    g.lineTo(-1*su,dv+3*sv);g.closePath();g.clip();
+    g.drawImage(img,u+min(0,du)-1,v+min(0,dv)-1,abs(du)+2,abs(dv)+2,
+      min(0,du)-1,min(0,dv)-1,abs(du)+2,abs(dv)+2);g.restore();
+  }
+  function lower(g,a,r,i){
+    const k=r.arms[i],part=art[i],tex=i?a.middle:a.atlas;
+    const [x,y,w,h]=part.lower,u=rows[0]+1,v=rows.at(-1)-1;
+    g.save();g.translate(...k.elbow);g.rotate(k.sleeve*rad);g.scale(k.sx,k.sy);
+    g.translate(-part.pivot[0],-part.pivot[1]);
+    g.drawImage(tex,x,y,w,u-y,x,y,w,u-y);g.restore();
+    const grid=wristGrid(k,i),cuts=columns[i];
+    for(let j=0;j+1<rows.length;j++)for(let c=0;c+1<cuts.length;c++){
+      const dy=rows[j+1]-rows[j],left=cuts[c],dx=cuts[c+1]-left;
+      const A=grid[j][c],B=grid[j][c+1],C=grid[j+1][c],D=grid[j+1][c+1];
+      triangle(g,tex,A,B,C,left,rows[j],dx,dy);
+      triangle(g,tex,D,C,B,left+dx,rows[j+1],-dx,-dy);
+    }
+    g.save();g.translate(...k.wrist);g.rotate(k.angle*rad);g.scale(k.size,k.size);
+    g.translate(-part.wrist[0],-part.wrist[1]);
+    g.drawImage(tex,x,v,w,y+h-v,x,v,w,y+h-v);g.restore();
+  }
+  function upper(g,a,r,i){
+    shoulder(g,a,r,i);elbow(g,a,r,i);muscle(g,a,r,i);plate(g,a,r,i);
+  }
+  function draw(g,a,p,r,i,options={}){
+    if(!options.noUpper)upper(g,a,r,i);
+    if(!options.noLower)lower(g,a,r,i);
+  }
+  F.TideArms={art,sample,solve,plateSocket,upperPoint,forePoint,wristGrid,rows,columns,upper,lower,draw};
+})(globalThis.Flux);
+
+</script>
+<script>
 // TIDEMAKER. Angles in degrees; coordinates relative to the waterline, Y down.
 // All deformation and secondary motion can be evaluated at any time, also backwards.
 (function(F){
@@ -963,7 +1230,7 @@ globalThis.Flux.custom = {
     bicep:[76,419,298,409], distant:[484,419,292,412],tie:[967,420,156,405],
     heavy:[477,833,299,418], other:[78,831,270,417], leg:[898,833,312,400]
   };
-  const headRig=F.TideHead;
+  const headRig=F.TideHead,armRig=F.TideArms;
   // The brightest and darkest layers use identical UVs. Paint darkness selectively
   // on the far side, and keep the saturated corals and ivory areas intact.
   function prepare({atlas,faces,bg,surge,whale},make){
@@ -1011,38 +1278,6 @@ globalThis.Flux.custom = {
     [11.16,-2,317,-.33,-2,-11,1.029,.14],
     [12,0,325,-.35,0,-10,1.02,.08]
   ];
-  // FK arcs. Column 1 is the angle from hanging straight down, positive outwards.
-  // Column 2 is the forearm direction. Then projected bicep length, depth scale,
-  // and the mix of the contact constraint (locked hand on the water's surface).
-  const nearKeys=[
-    [0,56,4,172,1,1],[1.89,53,4,172,1,1],[2.15,48,7,170,1,1],
-    [2.55,45,12,169,1,.72],[2.85,58,46,175,1.02,0],[3.16,76,106,176,1.06,0],
-    [3.42,89,143,174,1.07,0],[3.55,92,149,174,1.07,0],
-    [3.67,78,131,176,1.08,0],[3.78,48,81,167,1.08,0],
-    [3.86,8,20,145,1.06,0],[3.9,-15,-12,147,1.065,0],
-    [3.985,-53,-67,165,1.095,0],[4.115,-71,-98,182,1.09,0],
-    [4.26,-66,-95,178,1.07,0],[4.46,-38,-86,168,1.04,0],
-    [4.72,24,-65,166,1.02,0],[4.98,59,-25,166,1,.02],
-    [5.2,57,0,166,1,.63],[5.38,68,9,177,1,1],[5.62,65,12,171,1,.81],
-    [5.89,62,37,174,1,0],[6.16,78,73,180,1,0],[6.51,102,131,180,1.02,0],
-    [6.85,111,158,178,1.04,0],[7.21,107,154,175,1.04,0],
-    [7.47,118,169,180,1.06,0],[7.68,101,136,172,1.08,0],
-    [7.84,98,71,170,1.10,0],[7.95,89,22,164,1.11,.46],
-    [8,59,4,165,1.1,1],[8.17,65,4,160,1.08,1],[8.6,53,4,170,1,1],
-    [9.46,47,4,170,1,1],[10.48,46,4,170,1,1],[12,56,4,172,1,1]
-  ];
-  const farKeys=[
-    // The off arm takes the weight of the sweeping torso. Release it only
-    // when both shoulders actually initiate the second lift.
-    [0,54,7,164,.91,1],[2,42,7,162,.91,1],[3.58,46,7,164,.96,1],
-    [4.25,50,7,165,.91,1],[5.47,59,6,170,.92,1],[5.72,55,19,167,.95,.59],
-    [6,66,44,165,.97,0],[6.25,80,89,175,.99,0],[6.58,104,135,180,1.01,0],
-    [6.94,111,160,178,1.02,0],[7.26,107,155,181,1.03,0],
-    [7.45,116,171,179,1.04,0],[7.69,100,139,180,1.05,0],
-    [7.86,96,65,170,1.08,0],[7.95,89,24,163,1.085,.38],
-    [8,59,7,170,1.06,1],[8.18,64,7,169,1.01,1],[8.65,54,7,162,.94,1],
-    [10.25,48,7,167,.91,1],[12,54,7,164,.91,1]
-  ];
   // Head direction, additional pitch, roll and gaze offset. On the pickup
   // the eyes find the arc before the shoulders move. The head drops through
   // the fast turn, then looks up to follow the animal across the sky.
@@ -1084,7 +1319,7 @@ globalThis.Flux.custom = {
     const eye=clamp(glow+beat(t,2,.09)*.48);
     const breath=sin(tau(t)*3);
     return {t,x,H,yaw,lean,nod,width:swell,glow,bob,drift,wave,face,view,eye,lagYaw,breath,dip,roll,gaze,aperture,
-      near:curve(nearKeys,t),far:curve(farKeys,t)};
+      ...armRig.sample(t)};
   }
   function tau(t){return TAU*t/duration}
   // Register both axes of the embossed disk to a rigid chest patch. The lower
@@ -1116,60 +1351,16 @@ globalThis.Flux.custom = {
     const h=lerp(175,269,clamp((p.H-260)/178)),width=175+9*(1-lock);
     return [center+(u-.5)*width,-(1-v)*h+(i?-8:0)];
   }
-  function arm(p,i,base){
-    const s=i?-1:1,[upper,lower,L,scale,mix]=i?p.far:p.near,hold=clamp(mix);
-    // Uppers and forearms do not inherit the squashing scale of the soft belly.
-    const natural=move(base,[0,L],-s*upper);
-    const inclination=lerp(lower,i?6:4,hold);
-    const angle=(i?-9:5)-s*inclination;
-    const size=(i?.662:.695)*scale;
-    const pivot=i?[254,875]:[602,875],knuckle=i?[201,1199]:[628,1198];
-    const hull=i?[[93,1180],[95,1185],[112,1219],[116,1225],[121,1230],[123,1231],[126,1232],[158,1239],[200,1241],[210,1241],[258,1238],[268,1237],[273,1236],[277,1235],[283,1233],[286,1231],[316,1204],[319,1201],[321,1198],[323,1194],[333,1166],[335,1159]]:
-      [[488,1171],[489,1177],[490,1180],[504,1210],[507,1216],[512,1221],[515,1223],[517,1224],[520,1225],[569,1240],[574,1241],[587,1242],[648,1244],[661,1244],[704,1238],[710,1236],[714,1234],[734,1222],[740,1216],[742,1213],[746,1205],[759,1175],[760,1171]];
-    const pad=max(...hull.map(q=>rot(sub(q,pivot).map(v=>(v+.5)*size),angle)[1]));
-    const floor=i?-9:1;
-    const heel=move([0,0],sub(knuckle,pivot).map(v=>v*size),angle);
-    const contact=rot(sub(i?[158.5,1239.5]:[661.5,1244.5],pivot).map(v=>v*size),angle);
-    const fixed=s*(i?350:389)-contact[0];
-    // Keep the descent above the surface until the hit cue, even when
-    // foreshortening makes the unrestrained FK solution reach it too early.
-    const prehit=p.t<8?pulse(7.62,7.83,8,8.02,p.t)*(8-p.t)*1080:0;
-    const skim=i?0:pulse(3.835,3.875,3.93,3.99,p.t);
-    const lift=(1-hold)*(1-skim)*(i?38:24+21*beat(p.t,4.82,.18));
-    const elbow=[lerp(natural[0],fixed,hold),min(floor-pad-max(lift,prehit),lerp(natural[1],floor-pad,hold))];
-    const fist=add(elbow,heel);
-    const tip=add(elbow,contact);
-    return {base,elbow,fist,tip,angle,size,pivot,hold,clear:floor-pad-elbow[1],depth:scale};
-  }
-  // Independent shoulder plates sit on the clavicles. Only part of upper-arm
-  // elevation reaches a plate; the woven cord inherits this same transform.
-  function pauldron(p,i,k){
-    const s=i?-1:1,d=sub(k.elbow,k.base);
-    const raise=Math.atan2(s*d[0],d[1])/rad;
-    const shrug=ease(52,113,raise);
-    const angle=.32*p.lean-s*clamp(.25*(raise-20),-16,26);
-    const pin=i?[629,546]:[224,543],size=i?.649:.682;
-    const origin=add(k.base,[(13+16*shrug)*s,-9-23*shrug]);
-    return {origin,angle,pin,size};
-  }
-  function plateSocket({origin,angle,pin,size},x,y){
-    return move(origin,[(pin[0]-x)*size,(y-pin[1])*size],angle);
-  }
   function solve(p){
     const core=bodyPoint(p,...coreUV);
     const head=headRig.pose(p,core);
-    const across=pulse(3.645,4.085,4.25,5.16,p.t),raise=pulse(5.65,6.74,7.50,7.94,p.t);
-    const front=[p.x*.78+188+min(p.yaw,0)*36-140*across,
-      -p.H-17-10*raise-55*beat(p.t,3.89,.148)+12*across];
-    const back=[p.x*.46-186+51*across+10*raise,-p.H-12-16*raise+18*across];
-    const arms=[arm(p,0,front),arm(p,1,back)];
+    const {arms,plates}=armRig.solve(p);
     const shell=[p.x*.65+38*(1-p.yaw),-p.H+21+p.bob*.24];
     const feet=[0,1].map(i=>footPoint(p,i,.5,1));
     const root=bodyPoint(p,.5,.8);
-    const plates=arms.map((arm,i)=>pauldron(p,i,arm));
     const link=plates[0];
     const ties=[0,1].map(k=>{
-      const out=[k?plateSocket(link,252,611):plateSocket(link,291,624)],N=8;
+      const out=[k?armRig.plateSocket(link,252,611):armRig.plateSocket(link,291,624)],N=8;
       for(let j=0;j<N;j++){
         const q=(j+.5)/N,delay=mod(p.t-.036*j-.075*k,duration);
         const [lastX,lastH]=curve(mass,delay);
@@ -1209,32 +1400,9 @@ globalThis.Flux.custom = {
     }
     g.restore();
   }
-  // The two parts share atlas space but have separate silhouettes and pivots.
-  const capEdges=[
-    [[80,420],[370,420],[370,680],[289,681],[270,673],[249,655],[230,645],[217,621],
-     [207,592],[205,567],[180,566],[152,577],[128,597],[119,580],[80,567]],
-    [[487,425],[778,425],[778,590],[744,574],[723,549],[701,548],[681,559],
-     [667,577],[636,587],[610,582],[596,568],[548,550],[533,531],[509,554],[484,549]]
-  ];
-  const muscleEdges=[
-    [[71,602],[200,602],[216,631],[230,651],[253,670],[279,682],[305,694],[305,830],[70,830]],
-    [[491,565],[551,565],[591,577],[619,592],[656,592],[705,568],[773,576],[773,832],[491,832]]
-  ];
   function piece(g,img,box,pts){
     g.beginPath();g.moveTo(...pts[0]);for(let j=1;j<pts.length;j++)g.lineTo(...pts[j]);
     g.closePath();g.clip();g.drawImage(img,...box,...box);
-  }
-  function upper(g,a,i,r){
-    const key=i?'distant':'bicep',k=r.arms[i],c=r.plates[i];
-    const A=i?[637,603]:[164,620],B=i?[649,777]:[152,779];
-    const local=90-dir([0,0],[A[0]-B[0],B[1]-A[1]]);
-    const sy=dist(k.base,k.elbow)/dist(A,B),sx=(i?.70:.765)*(1+.05*k.depth);
-    g.save();g.translate(...k.base);g.rotate((dir(k.base,k.elbow)-90)*rad);
-    g.scale(-sx,sy);g.rotate(-local*rad);g.translate(-A[0],-A[1]);
-    piece(g,i?a.shade:a.atlas,regions[key],muscleEdges[i]);g.restore();
-    g.save();g.translate(...c.origin);g.rotate(c.angle*rad);
-    g.scale(-c.size,c.size);g.translate(-c.pin[0],-c.pin[1]);
-    piece(g,i?a.middle:a.atlas,regions[key],capEdges[i]);g.restore();
   }
   function tassel(g,a,points){
     const scale=dist(points[0],points[1])/49;
@@ -1245,9 +1413,8 @@ globalThis.Flux.custom = {
     tile(g,a.atlas,[967,570,156,255],[1043,593],points[4],dir(points[4],points[8])-90,scale,scale*.94);
   }
   function actor(g,a,p,r,lightChest){
-    const lower=i=>{const k=r.arms[i];tile(g,i?a.middle:a.atlas,regions[i?'other':'heavy'],k.pivot,k.elbow,k.angle,k.size)};
     tile(g,a.shade,regions.shell,[1034,251],r.shell,p.lean*.57,1.43,1.19);
-    upper(g,a,1,r);lower(1);
+    armRig.draw(g,a,p,r,1);
     for(const i of [1,0])surface(g,i?a.shade:a.middle,regions.leg,(u,v)=>footPoint(p,i,u,v),[0,1],15);
     // At the level of the shoulders the neighboring head's antlers extend
     // into the rectangular torso UV. Exclude them at the mesh boundary.
@@ -1263,8 +1430,8 @@ globalThis.Flux.custom = {
     g.restore();
     // Keep the luminous medallion behind the front arm, including its rim.
     if(lightChest)lightChest(g,p,r);
-    upper(g,a,0,r);
-    tassel(g,a,r.ties[1]);tassel(g,a,r.ties[0]);lower(0);
+    armRig.upper(g,a,r,0);
+    tassel(g,a,r.ties[1]);tassel(g,a,r.ties[0]);armRig.lower(g,a,r,0);
   }
   function bones(g,p,r){
     const {stroke,circle}=F;
@@ -1279,7 +1446,7 @@ globalThis.Flux.custom = {
     for(let i of [1,0]){
       const k=r.arms[i],col=i?'#ff8750':'#53ffea';
       path([r.root,footPoint(p,i,.5,.25),r.feet[i]],col);
-      path([r.core,k.base,k.elbow,k.fist],col);
+      path([r.core,k.base,k.elbow,k.wrist,k.fist],col);
       const cap=r.plates[i];
       path([move(cap.origin,[-43,0],cap.angle),cap.origin,move(cap.origin,[43,0],cap.angle)],'#ffdc6d',.66);
     }
@@ -1294,7 +1461,7 @@ globalThis.Flux.custom = {
     }
     r.ties.forEach(q=>path(q,'#ff96e7',.58));g.restore();
   }
-  F.Tide={prepare,regions,headRig,duration,bodyCols,coreUV,sample,solve,bodyPoint,footPoint,actor,bones};
+  F.Tide={prepare,regions,headRig,armRig,drawArm:armRig.draw,duration,bodyCols,coreUV,sample,solve,bodyPoint,footPoint,actor,bones};
 })(globalThis.Flux);
 
 </script>
@@ -1737,13 +1904,13 @@ globalThis.Flux.custom = {
 
   // The bottom of the rotating glove is not its wrist pivot. At the three
   // scraping frames (233–235) its painted contact patch is centred at
-  // x=80, 17, -68 respectively. The pressure front stops following at lift.
+  // x=73, 21, -57 respectively. The pressure front stops following at lift.
   function skimTravel(t){
     const f=clamp(60*t,0,2);
-    return f*(52+11*f);
+    return f*(39+13*f);
   }
   const strikes=[
-    {time:233/60,side:-1,x:80,y:1,skim:true,height:451,peak:.296,reach:730},
+    {time:233/60,side:-1,x:73,y:1,skim:true,height:451,peak:.296,reach:730},
     {time:8,side:-1,x:-350,y:-9,height:764,peak:.397,reach:444},
     {time:8,side: 1,x:389,y:1,height:871,peak:.452,reach:463}
   ];

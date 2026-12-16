@@ -6,7 +6,7 @@ const {inflateSync}=require('node:zlib');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 const {audit}=require('../tools/tide-pose-audit.cjs');
-for(const name of ['rig','custom','motion','draw','tide-head','tide'])require('../src/'+name+'.js');
+for(const name of ['rig','custom','motion','draw','tide-head','tide-arms','tide'])require('../src/'+name+'.js');
 const T=globalThis.Flux.Tide;
 const Hz=120,duration=12,total=Hz*duration,EPS=1e-6;
 const {abs,min,max,cos,sin,hypot,PI}=Math;
@@ -56,9 +56,14 @@ const hands=[envelope('heavy'),envelope('other')];
 const soleV=(max(...envelope('leg').map(q=>q[1]))-T.regions.leg[1])/T.regions.leg[3];
 function handY(i,arm){
   const a=arm.angle*PI/180,sy=sin(a)*arm.size,cy=cos(a)*arm.size;
+  const b=arm.sleeve*PI/180,tx=sin(b)*arm.sx,ty=cos(b)*arm.sy;
+  const pivot=T.armRig.art[i].pivot;
   let bottom=-Infinity;
   for(const [x,y] of hands[i]){
-    bottom=max(bottom,arm.elbow[1]+(x-arm.pivot[0])*sy+(y-arm.pivot[1])*cy);
+    const palm=arm.wrist[1]+(x-arm.pivot[0])*sy+(y-arm.pivot[1])*cy;
+    const shell=arm.elbow[1]+(x-pivot[0])*tx+(y-pivot[1])*ty;
+    const u=min(1,max(0,(y-990)/168)),weight=u*u*(3-2*u);
+    bottom=max(bottom,shell+weight*(palm-shell));
   }
   return bottom;
 }
@@ -66,7 +71,7 @@ function handY(i,arm){
 const distance=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]);
 const at=t=>{const p=T.sample(t);return {p,r:T.solve(p)}};
 const joints=r=>[r.core,r.root,r.neck,r.shell,r.ridge,r.nose,...r.eyes,...r.corals.flatMap(q=>[q.root,q.tip]),
-  ...r.arms.flatMap(a=>[a.base,a.elbow,a.fist,a.tip]),...r.feet,...r.ties.flat()];
+  ...r.arms.flatMap(a=>[a.base,a.elbow,a.wrist,a.fist,a.tip]),...r.feet,...r.ties.flat()];
 const issues=new Map();
 function check(ok,why,t){
   if(ok)return;

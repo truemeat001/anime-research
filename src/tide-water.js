@@ -223,13 +223,13 @@
 
   // The bottom of the rotating glove is not its wrist pivot. At the three
   // scraping frames (233–235) its painted contact patch is centred at
-  // x=80, 17, -68 respectively. The pressure front stops following at lift.
+  // x=73, 21, -57 respectively. The pressure front stops following at lift.
   function skimTravel(t){
     const f=clamp(60*t,0,2);
-    return f*(52+11*f);
+    return f*(39+13*f);
   }
   const strikes=[
-    {time:233/60,side:-1,x:80,y:1,skim:true,height:451,peak:.296,reach:730},
+    {time:233/60,side:-1,x:73,y:1,skim:true,height:451,peak:.296,reach:730},
     {time:8,side:-1,x:-350,y:-9,height:764,peak:.397,reach:444},
     {time:8,side: 1,x:389,y:1,height:871,peak:.452,reach:463}
   ];

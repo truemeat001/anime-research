@@ -10,7 +10,7 @@
     bicep:[76,419,298,409], distant:[484,419,292,412],tie:[967,420,156,405],
     heavy:[477,833,299,418], other:[78,831,270,417], leg:[898,833,312,400]
   };
-  const headRig=F.TideHead;
+  const headRig=F.TideHead,armRig=F.TideArms;
   // The brightest and darkest layers use identical UVs. Paint darkness selectively
   // on the far side, and keep the saturated corals and ivory areas intact.
   function prepare({atlas,faces,bg,surge,whale},make){
@@ -58,38 +58,6 @@
     [11.16,-2,317,-.33,-2,-11,1.029,.14],
     [12,0,325,-.35,0,-10,1.02,.08]
   ];
-  // FK arcs. Column 1 is the angle from hanging straight down, positive outwards.
-  // Column 2 is the forearm direction. Then projected bicep length, depth scale,
-  // and the mix of the contact constraint (locked hand on the water's surface).
-  const nearKeys=[
-    [0,56,4,172,1,1],[1.89,53,4,172,1,1],[2.15,48,7,170,1,1],
-    [2.55,45,12,169,1,.72],[2.85,58,46,175,1.02,0],[3.16,76,106,176,1.06,0],
-    [3.42,89,143,174,1.07,0],[3.55,92,149,174,1.07,0],
-    [3.67,78,131,176,1.08,0],[3.78,48,81,167,1.08,0],
-    [3.86,8,20,145,1.06,0],[3.9,-15,-12,147,1.065,0],
-    [3.985,-53,-67,165,1.095,0],[4.115,-71,-98,182,1.09,0],
-    [4.26,-66,-95,178,1.07,0],[4.46,-38,-86,168,1.04,0],
-    [4.72,24,-65,166,1.02,0],[4.98,59,-25,166,1,.02],
-    [5.2,57,0,166,1,.63],[5.38,68,9,177,1,1],[5.62,65,12,171,1,.81],
-    [5.89,62,37,174,1,0],[6.16,78,73,180,1,0],[6.51,102,131,180,1.02,0],
-    [6.85,111,158,178,1.04,0],[7.21,107,154,175,1.04,0],
-    [7.47,118,169,180,1.06,0],[7.68,101,136,172,1.08,0],
-    [7.84,98,71,170,1.10,0],[7.95,89,22,164,1.11,.46],
-    [8,59,4,165,1.1,1],[8.17,65,4,160,1.08,1],[8.6,53,4,170,1,1],
-    [9.46,47,4,170,1,1],[10.48,46,4,170,1,1],[12,56,4,172,1,1]
-  ];
-  const farKeys=[
-    // The off arm takes the weight of the sweeping torso. Release it only
-    // when both shoulders actually initiate the second lift.
-    [0,54,7,164,.91,1],[2,42,7,162,.91,1],[3.58,46,7,164,.96,1],
-    [4.25,50,7,165,.91,1],[5.47,59,6,170,.92,1],[5.72,55,19,167,.95,.59],
-    [6,66,44,165,.97,0],[6.25,80,89,175,.99,0],[6.58,104,135,180,1.01,0],
-    [6.94,111,160,178,1.02,0],[7.26,107,155,181,1.03,0],
-    [7.45,116,171,179,1.04,0],[7.69,100,139,180,1.05,0],
-    [7.86,96,65,170,1.08,0],[7.95,89,24,163,1.085,.38],
-    [8,59,7,170,1.06,1],[8.18,64,7,169,1.01,1],[8.65,54,7,162,.94,1],
-    [10.25,48,7,167,.91,1],[12,54,7,164,.91,1]
-  ];
   // Head direction, additional pitch, roll and gaze offset. On the pickup
   // the eyes find the arc before the shoulders move. The head drops through
   // the fast turn, then looks up to follow the animal across the sky.
@@ -131,7 +99,7 @@
     const eye=clamp(glow+beat(t,2,.09)*.48);
     const breath=sin(tau(t)*3);
     return {t,x,H,yaw,lean,nod,width:swell,glow,bob,drift,wave,face,view,eye,lagYaw,breath,dip,roll,gaze,aperture,
-      near:curve(nearKeys,t),far:curve(farKeys,t)};
+      ...armRig.sample(t)};
   }
   function tau(t){return TAU*t/duration}
   // Register both axes of the embossed disk to a rigid chest patch. The lower
@@ -163,60 +131,16 @@
     const h=lerp(175,269,clamp((p.H-260)/178)),width=175+9*(1-lock);
     return [center+(u-.5)*width,-(1-v)*h+(i?-8:0)];
   }
-  function arm(p,i,base){
-    const s=i?-1:1,[upper,lower,L,scale,mix]=i?p.far:p.near,hold=clamp(mix);
-    // Uppers and forearms do not inherit the squashing scale of the soft belly.
-    const natural=move(base,[0,L],-s*upper);
-    const inclination=lerp(lower,i?6:4,hold);
-    const angle=(i?-9:5)-s*inclination;
-    const size=(i?.662:.695)*scale;
-    const pivot=i?[254,875]:[602,875],knuckle=i?[201,1199]:[628,1198];
-    const hull=i?[[93,1180],[95,1185],[112,1219],[116,1225],[121,1230],[123,1231],[126,1232],[158,1239],[200,1241],[210,1241],[258,1238],[268,1237],[273,1236],[277,1235],[283,1233],[286,1231],[316,1204],[319,1201],[321,1198],[323,1194],[333,1166],[335,1159]]:
-      [[488,1171],[489,1177],[490,1180],[504,1210],[507,1216],[512,1221],[515,1223],[517,1224],[520,1225],[569,1240],[574,1241],[587,1242],[648,1244],[661,1244],[704,1238],[710,1236],[714,1234],[734,1222],[740,1216],[742,1213],[746,1205],[759,1175],[760,1171]];
-    const pad=max(...hull.map(q=>rot(sub(q,pivot).map(v=>(v+.5)*size),angle)[1]));
-    const floor=i?-9:1;
-    const heel=move([0,0],sub(knuckle,pivot).map(v=>v*size),angle);
-    const contact=rot(sub(i?[158.5,1239.5]:[661.5,1244.5],pivot).map(v=>v*size),angle);
-    const fixed=s*(i?350:389)-contact[0];
-    // Keep the descent above the surface until the hit cue, even when
-    // foreshortening makes the unrestrained FK solution reach it too early.
-    const prehit=p.t<8?pulse(7.62,7.83,8,8.02,p.t)*(8-p.t)*1080:0;
-    const skim=i?0:pulse(3.835,3.875,3.93,3.99,p.t);
-    const lift=(1-hold)*(1-skim)*(i?38:24+21*beat(p.t,4.82,.18));
-    const elbow=[lerp(natural[0],fixed,hold),min(floor-pad-max(lift,prehit),lerp(natural[1],floor-pad,hold))];
-    const fist=add(elbow,heel);
-    const tip=add(elbow,contact);
-    return {base,elbow,fist,tip,angle,size,pivot,hold,clear:floor-pad-elbow[1],depth:scale};
-  }
-  // Independent shoulder plates sit on the clavicles. Only part of upper-arm
-  // elevation reaches a plate; the woven cord inherits this same transform.
-  function pauldron(p,i,k){
-    const s=i?-1:1,d=sub(k.elbow,k.base);
-    const raise=Math.atan2(s*d[0],d[1])/rad;
-    const shrug=ease(52,113,raise);
-    const angle=.32*p.lean-s*clamp(.25*(raise-20),-16,26);
-    const pin=i?[629,546]:[224,543],size=i?.649:.682;
-    const origin=add(k.base,[(13+16*shrug)*s,-9-23*shrug]);
-    return {origin,angle,pin,size};
-  }
-  function plateSocket({origin,angle,pin,size},x,y){
-    return move(origin,[(pin[0]-x)*size,(y-pin[1])*size],angle);
-  }
   function solve(p){
     const core=bodyPoint(p,...coreUV);
     const head=headRig.pose(p,core);
-    const across=pulse(3.645,4.085,4.25,5.16,p.t),raise=pulse(5.65,6.74,7.50,7.94,p.t);
-    const front=[p.x*.78+188+min(p.yaw,0)*36-140*across,
-      -p.H-17-10*raise-55*beat(p.t,3.89,.148)+12*across];
-    const back=[p.x*.46-186+51*across+10*raise,-p.H-12-16*raise+18*across];
-    const arms=[arm(p,0,front),arm(p,1,back)];
+    const {arms,plates}=armRig.solve(p);
     const shell=[p.x*.65+38*(1-p.yaw),-p.H+21+p.bob*.24];
     const feet=[0,1].map(i=>footPoint(p,i,.5,1));
     const root=bodyPoint(p,.5,.8);
-    const plates=arms.map((arm,i)=>pauldron(p,i,arm));
     const link=plates[0];
     const ties=[0,1].map(k=>{
-      const out=[k?plateSocket(link,252,611):plateSocket(link,291,624)],N=8;
+      const out=[k?armRig.plateSocket(link,252,611):armRig.plateSocket(link,291,624)],N=8;
       for(let j=0;j<N;j++){
         const q=(j+.5)/N,delay=mod(p.t-.036*j-.075*k,duration);
         const [lastX,lastH]=curve(mass,delay);
@@ -256,32 +180,9 @@
     }
     g.restore();
   }
-  // The two parts share atlas space but have separate silhouettes and pivots.
-  const capEdges=[
-    [[80,420],[370,420],[370,680],[289,681],[270,673],[249,655],[230,645],[217,621],
-     [207,592],[205,567],[180,566],[152,577],[128,597],[119,580],[80,567]],
-    [[487,425],[778,425],[778,590],[744,574],[723,549],[701,548],[681,559],
-     [667,577],[636,587],[610,582],[596,568],[548,550],[533,531],[509,554],[484,549]]
-  ];
-  const muscleEdges=[
-    [[71,602],[200,602],[216,631],[230,651],[253,670],[279,682],[305,694],[305,830],[70,830]],
-    [[491,565],[551,565],[591,577],[619,592],[656,592],[705,568],[773,576],[773,832],[491,832]]
-  ];
   function piece(g,img,box,pts){
     g.beginPath();g.moveTo(...pts[0]);for(let j=1;j<pts.length;j++)g.lineTo(...pts[j]);
     g.closePath();g.clip();g.drawImage(img,...box,...box);
-  }
-  function upper(g,a,i,r){
-    const key=i?'distant':'bicep',k=r.arms[i],c=r.plates[i];
-    const A=i?[637,603]:[164,620],B=i?[649,777]:[152,779];
-    const local=90-dir([0,0],[A[0]-B[0],B[1]-A[1]]);
-    const sy=dist(k.base,k.elbow)/dist(A,B),sx=(i?.70:.765)*(1+.05*k.depth);
-    g.save();g.translate(...k.base);g.rotate((dir(k.base,k.elbow)-90)*rad);
-    g.scale(-sx,sy);g.rotate(-local*rad);g.translate(-A[0],-A[1]);
-    piece(g,i?a.shade:a.atlas,regions[key],muscleEdges[i]);g.restore();
-    g.save();g.translate(...c.origin);g.rotate(c.angle*rad);
-    g.scale(-c.size,c.size);g.translate(-c.pin[0],-c.pin[1]);
-    piece(g,i?a.middle:a.atlas,regions[key],capEdges[i]);g.restore();
   }
   function tassel(g,a,points){
     const scale=dist(points[0],points[1])/49;
@@ -292,9 +193,8 @@
     tile(g,a.atlas,[967,570,156,255],[1043,593],points[4],dir(points[4],points[8])-90,scale,scale*.94);
   }
   function actor(g,a,p,r,lightChest){
-    const lower=i=>{const k=r.arms[i];tile(g,i?a.middle:a.atlas,regions[i?'other':'heavy'],k.pivot,k.elbow,k.angle,k.size)};
     tile(g,a.shade,regions.shell,[1034,251],r.shell,p.lean*.57,1.43,1.19);
-    upper(g,a,1,r);lower(1);
+    armRig.draw(g,a,p,r,1);
     for(const i of [1,0])surface(g,i?a.shade:a.middle,regions.leg,(u,v)=>footPoint(p,i,u,v),[0,1],15);
     // At the level of the shoulders the neighboring head's antlers extend
     // into the rectangular torso UV. Exclude them at the mesh boundary.
@@ -310,8 +210,8 @@
     g.restore();
     // Keep the luminous medallion behind the front arm, including its rim.
     if(lightChest)lightChest(g,p,r);
-    upper(g,a,0,r);
-    tassel(g,a,r.ties[1]);tassel(g,a,r.ties[0]);lower(0);
+    armRig.upper(g,a,r,0);
+    tassel(g,a,r.ties[1]);tassel(g,a,r.ties[0]);armRig.lower(g,a,r,0);
   }
   function bones(g,p,r){
     const {stroke,circle}=F;
@@ -326,7 +226,7 @@
     for(let i of [1,0]){
       const k=r.arms[i],col=i?'#ff8750':'#53ffea';
       path([r.root,footPoint(p,i,.5,.25),r.feet[i]],col);
-      path([r.core,k.base,k.elbow,k.fist],col);
+      path([r.core,k.base,k.elbow,k.wrist,k.fist],col);
       const cap=r.plates[i];
       path([move(cap.origin,[-43,0],cap.angle),cap.origin,move(cap.origin,[43,0],cap.angle)],'#ffdc6d',.66);
     }
@@ -341,5 +241,5 @@
     }
     r.ties.forEach(q=>path(q,'#ff96e7',.58));g.restore();
   }
-  F.Tide={prepare,regions,headRig,duration,bodyCols,coreUV,sample,solve,bodyPoint,footPoint,actor,bones};
+  F.Tide={prepare,regions,headRig,armRig,drawArm:armRig.draw,duration,bodyCols,coreUV,sample,solve,bodyPoint,footPoint,actor,bones};
 })(globalThis.Flux);
