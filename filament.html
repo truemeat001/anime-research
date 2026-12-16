@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d1f">
+<title>弦光 · FILAMENT</title>
+<style>
+:root {
+  color-scheme:dark;
+  --paper:#fcf2e6;--ink:#edf1fc;--muted:#97a6c3;--cyan:#79e5e6;
+  --red:#fb695b;--line:#2a3652;--dark:#0d142a;
+  --mono:"Cascadia Mono",Consolas,"SFMono-Regular",Menlo,monospace;
+  background:#080d1e;color:var(--ink);
+  font:14px/1.45 "Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1{margin:0}
+body{
+  min-height:100vh;min-height:100dvh;display:grid;place-items:center;
+  background:radial-gradient(ellipse at 31% -6%,#1b2d5785,transparent 60%),
+             radial-gradient(ellipse at 90% 36%,#431a3a40,transparent 53%),
+             linear-gradient(#0b1125,#070c1b 97%);
+}
+button,input,select{color:inherit;font:inherit}
+button,input,select,#stage{-webkit-tap-highlight-color:transparent}
+button,select{border:0;appearance:none;background:none;cursor:pointer}
+button{
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+  gap:7px;min-height:38px;white-space:nowrap;padding:0 11px;border-radius:5px;
+  transition:color .14s,background .14s;touch-action:manipulation;
+}
+button svg,.rate svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
+button:hover,.rate:hover{background:#accfff11;color:#fff}
+button[aria-pressed=true]{color:var(--cyan)}
+button:focus-visible,select:focus-visible,#stage:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button:active{background:#98b8ec26}
+main{
+  width:min(95vw,1632px,max(760px,calc((100dvh - 224px) * 16 / 9)));
+  display:grid;grid-template-columns:1fr auto auto auto;
+  grid-template-areas:"name mode bone export" "cinema cinema cinema cinema" "cues cues cues cues";
+  align-items:center;gap:14px 10px;padding:15px 0;
+}
+.name{grid-area:name;display:flex;align-items:center;gap:13px}
+.crane{width:54px;height:46px;overflow:visible}
+h1{white-space:nowrap;font:600 33px/1.15 "Songti SC","Noto Serif CJK SC",SimSun,serif;letter-spacing:.14em;color:var(--paper)}
+.name small{font:500 12px/1.7 Georgia,serif;color:#c6d1ea;letter-spacing:.35em;border-left:1px solid #51617d;padding-left:16px}
+.modes{grid-area:mode;display:flex;gap:3px;padding-right:9px;border-right:1px solid #48557085}
+.modes button{position:relative;font-size:13px;color:#b4bfd7;padding-inline:14px}
+.modes button[aria-pressed=true]{color:var(--paper)}
+.modes button[aria-pressed=true]::after{content:"";position:absolute;bottom:0;left:14px;right:14px;height:2px;background:var(--red)}
+#bones{grid-area:bone;color:#c2cce2;padding-inline:10px}
+#bones[aria-pressed=true]{color:var(--cyan);background:#4cd6dc14}
+#export{grid-area:export;color:#c3eeee;border:1px solid #6294956e;background:#295f7021;padding-inline:14px}
+#export:hover{border-color:var(--cyan);background:#29687748}
+#bones,#export{font-size:13px}
+#bones svg,#export svg{width:17px;height:17px}
+#cinema{grid-area:cinema;min-width:0;position:relative;box-shadow:0 18px 52px #02061570,0 0 0 1px var(--line);background:var(--dark);border-radius:4px}
+#stage{position:relative;cursor:pointer;aspect-ratio:16/9;overflow:hidden;display:block;width:100%;border-radius:4px 4px 0 0;background:#090e20;outline-offset:-3px}
+canvas{width:100%;height:100%;display:block}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:13px;color:#bdc8e0;letter-spacing:.1em;background:#0e1830;padding:25px;text-align:center}
+#loading:before{content:"";width:8px;height:8px;transform:rotate(45deg);background:var(--red);box-shadow:0 0 20px #fc76668c}
+.controls{padding:0 18px 10px;user-select:none}
+.seek{position:relative;display:flex;align-items:center;min-height:26px;margin-inline:7px}
+.rail{position:relative;width:100%;height:3px;background:#354666;border-radius:3px;pointer-events:none}
+#played{position:relative;height:100%;width:0;background:linear-gradient(90deg,#e64f57,#ff8472);border-radius:2px}
+#played:after{content:"";position:absolute;right:-5px;top:50%;width:11px;height:11px;transform:translateY(-50%) rotate(45deg);background:#ff7663;border:1.5px solid var(--paper);box-shadow:0 0 0 2px #121c32,0 0 12px #ff655959;z-index:2;border-radius:2px}
+#markers i{position:absolute;top:-2px;transform:translateX(-50%);height:7px;width:2px;border-radius:1px;background:#c3d1e6bb}
+#time{appearance:none;position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer;touch-action:pan-y}
+#time::-webkit-slider-thumb{appearance:none;width:1px;height:26px}
+#time::-moz-range-thumb{width:1px;height:26px;border:0}
+.seek:focus-within .rail{outline:1px solid var(--cyan);outline-offset:4px}
+#peek{position:absolute;bottom:26px;left:0;transform:translateX(-50%);border:1px solid #798dad6e;background:#0a132bee;color:#e6eeff;padding:5px 10px;border-radius:4px;pointer-events:none;font:12px/1.3 var(--mono);white-space:nowrap}
+.bar{display:flex;align-items:center;gap:4px}
+.bar button{min-width:39px;padding:0 9px;color:#c2cee4}
+.bar button[aria-pressed=true]{color:var(--cyan)}
+#play{border-radius:50%;color:white;background:#e75048;width:39px;height:39px;margin-right:5px}
+#play:hover{background:#ff6a5e}
+#play svg{fill:currentColor;stroke:none;width:18px;height:18px}
+#play .start{margin-left:2px}
+.playing .start,#cinema:not(.playing) .pause,#sound[aria-pressed=false] .audible,#sound[aria-pressed=true] .muted,#cinema.expanded .enter,#cinema:not(.expanded) .exit{display:none}
+.clock,.rate select,.frame-label,nav small{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock{margin:0 9px;color:var(--muted)}
+#elapsed{font-weight:500;color:var(--paper)}
+.frame-label{display:inline-flex;align-items:center;gap:2px;padding-left:15px;border-left:1px solid #394764;font-size:13px;color:var(--muted)}
+#frame{font-size:13px;line-height:1.4;font-family:inherit;padding:1px 2px;width:3.6ch;cursor:text;border-radius:3px;border:0;background:transparent;color:#c0d3ed}
+#frame:hover{color:var(--cyan)}
+.grow{flex:1}
+.rate{position:relative;border-radius:4px}
+.rate select{padding:8px 24px 8px 10px;min-height:38px;color:#dee9fd}
+.rate option{background:#13203a}
+.rate svg{width:12px;height:10px;position:absolute;right:6px;top:calc(50% - 5px);pointer-events:none}
+nav{grid-area:cues;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+nav button{position:relative;min-width:0;min-height:56px;flex-direction:column;padding:5px 0;gap:3px;color:#bdc8dc;letter-spacing:.08em}
+nav button+button::before{content:"";position:absolute;height:24px;width:1px;left:-1px;top:calc(50% - 12px);background:#28324b}
+nav button[aria-current=true]{background:#e65a510e;color:#ff9a85}
+nav button[aria-current=true] span::before{content:"";display:inline-block;margin:0 7px 2px -12px;width:5px;height:5px;transform:rotate(45deg);background:var(--red)}
+nav small{font-size:12px;color:#8e9fbe;letter-spacing:0}
+nav button[aria-current=true] small{color:#f3cabf}
+#notice{position:absolute;bottom:92px;left:50%;transform:translateX(-50%);max-width:93%;background:#0d1931eb;color:var(--paper);border:1px solid #91cbdb77;padding:8px 15px;border-radius:5px;pointer-events:none}
+#cinema.expanded,#cinema:fullscreen{
+  position:fixed;inset:0;z-index:1000;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#020613;border-radius:0;
+}
+#cinema.expanded #stage,#cinema:fullscreen #stage,#cinema.expanded .controls,#cinema:fullscreen .controls{
+  width:min(100%,calc((100dvh - 78px - env(safe-area-inset-bottom)) * 16 / 9));flex-shrink:0;
+}
+#cinema.expanded .controls,#cinema:fullscreen .controls{background:var(--dark);padding-bottom:max(9px,env(safe-area-inset-bottom))}
+body.expanded{overflow:hidden}
+@media(min-width:801px) and (max-height:830px){
+  main{gap:9px;width:min(95vw,max(690px,calc((100dvh - 181px) * 16 / 9)));padding:7px 0}
+  .crane{height:37px;width:45px}h1{font-size:29px}
+  .controls{padding-bottom:6px}.seek{min-height:22px}
+  nav button{min-height:44px;font-size:13px;gap:1px;padding:2px 0}nav small{font-size:11px}
+}
+@media(max-width:800px){
+  main{width:95vw;gap:12px 5px}
+  .name{gap:8px}.crane{width:42px;height:39px}h1{font-size:27px}
+  .name small{padding-left:11px;font-size:10px;letter-spacing:.25em}
+  .modes{padding-right:6px;gap:1px}.modes button,#bones,#export{padding-inline:8px;font-size:12px}
+  .modes button[aria-pressed=true]::after{left:7px;right:7px}
+  .controls{padding:0 10px 7px}
+  .bar{gap:2px}.bar button{min-width:35px;padding-inline:7px}
+  .clock,.rate select{font-size:13px}
+  .clock{margin-inline:6px}.rate select{padding:7px 18px 7px 6px}.rate svg{right:3px}
+  nav button{font-size:13px}.frame-label{padding-left:9px}
+}
+@media(max-width:670px){
+  main{width:100%;grid-template-areas:"name name export" "cinema cinema cinema" "mode mode bone" "cues cues cues";grid-template-columns:1fr auto auto;gap:10px 0;padding:16px 0}
+  .name{margin-left:3.5vw}#export{margin-right:3.5vw}.modes{padding:0;margin-left:3.5vw;gap:8px;border:0}
+  #bones{margin-right:3.5vw}.modes button,#bones,#export{font-size:13px;min-height:39px;padding-inline:10px}
+  #cinema,#stage{border-radius:0}
+  .controls{padding:0 2.5vw 7px}
+  .seek{min-height:30px}
+  .bar button{padding-inline:6px;min-width:33px;min-height:36px}
+  .bar button svg{width:18px;height:18px}
+  #play{width:35px;height:35px;min-height:35px;min-width:35px;margin-right:1px}
+  nav{grid-template-columns:repeat(5,minmax(0,1fr));margin:2px 3vw 0;gap:6px 0;border-top:1px solid #293550;padding:12px 0}
+  nav button{min-height:56px;font-size:14px}
+  nav button:nth-child(6)::before{display:none}
+  .frame-label{padding-left:6px;font-size:12px}#frame{font-size:12px}
+}
+@media(max-width:510px){
+  .clock{font-size:12px;margin-inline:2px}
+  .bar{gap:1px}
+  .rate select{font-size:12px;padding:8px 13px 8px 4px}
+  .rate svg{width:9px;right:1px}
+  .duration{display:none}.frame-label{margin-left:3px}
+}
+@media(min-width:375px) and (max-width:510px){
+  .bar button{min-height:41px;min-width:36px}
+  #play{width:39px;height:39px;min-width:39px;min-height:39px}
+}
+@media(max-width:374px){
+  .name small{font-size:9px;padding-left:8px}.crane{width:35px}
+  .modes{gap:1px}.modes button,#bones,#export{font-size:12px;padding-inline:7px}
+  .bar button{min-width:30px;padding-inline:5px}.bar{gap:0}
+  .frame-label{padding-left:4px;margin-left:2px}
+}
+@media(max-width:344px){
+  .bar button{min-width:29px;padding-inline:4px}
+  .bar .clock,#frame,.frame-label{font-size:11px}
+}
+@media(max-height:480px) and (orientation:landscape){
+  body{display:block}
+  main{margin:0 auto;padding:0;width:100%;grid-template-areas:"cinema cinema cinema cinema" "name mode bone export" "cues cues cues cues";grid-template-columns:minmax(0,1fr) auto auto auto}
+  .name{padding-left:12px}#export{margin-right:12px}
+  #cinema{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100dvh;background:#040918}
+  #stage,.controls{width:min(100vw,calc((100dvh - 74px) * 16 / 9))}
+  .controls{padding:0 8px 4px;background:var(--dark)}.seek{min-height:24px}
+}
+@media(max-width:670px) and (max-height:480px) and (orientation:landscape){
+  .name,.modes{margin-left:0}.name small{display:none}
+  #bones{margin-right:2px}#export{margin-right:5px}.modes{gap:0}
+  .modes button,#bones,#export{padding-inline:6px;font-size:12px}
+}
+@media(max-width:500px) and (max-height:480px) and (orientation:landscape){
+  .name svg,#bones svg,#export svg{display:none}.name h1{font-size:21px}
+}
+.thumbnail{display:none}
+@media(orientation:portrait) and (min-height:720px) and (max-aspect-ratio:4/5){
+  .thumbnail{display:block;width:94%;height:clamp(44px,7.7dvh,72px);object-fit:contain;opacity:.83}
+  nav button[aria-current=true] .thumbnail,nav button:hover .thumbnail{opacity:1}
+  nav button{gap:1px}
+  nav button+button::before{top:64%;height:24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="name">
+    <svg class="crane" viewBox="0 0 58 50" aria-hidden="true" fill="none" stroke-linejoin="round">
+      <path d="M1 16l13-2 15 12-5 4-12-12z" fill="#fa7763"/>
+      <path d="M12 18l8 18 7-4z" fill="#b73948"/>
+      <path d="M18 17l7 18 13-8L19 1z" fill="#ae293f"/>
+      <path d="M19 1l14 29 5-3z" fill="#ff7560"/>
+      <path d="M55 6L28 25l-7 11 18-7z" fill="#f76451"/>
+      <path d="M28 25l6 7 5-3L55 6z" fill="#dc3d44"/>
+      <path d="M21 36l13-4 22-13-14 15-13 7z" fill="#ff8e71"/>
+      <path d="M29 41l13-7 14-15-16 11z" fill="#cb3848"/>
+      <path d="M12 18l9 18 7-11L55 6 34 32l-13 4 8 5 13-7" stroke="#ffac86" stroke-width=".75"/>
+      <path d="M3 44q13-9 27 0t26-1" stroke="#78dbda" stroke-width="1.15" stroke-linecap="round"/>
+    </svg>
+    <h1>弦光</h1><small lang="en">FILAMENT</small>
+  </header>
+  <div class="modes" role="group" aria-label="画面">
+    <button id="film" aria-pressed="true" title="回到成片">成片</button>
+    <button id="clean" aria-pressed="false" title="双方净场 · C">双人净场</button>
+    <button id="focus" aria-pressed="false" title="单人全身跟随 · H">跟随铃岚</button>
+  </div>
+  <button id="bones" aria-pressed="false" title="开关骨骼 · B"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16l8-8m-6 11 9-9"/><circle cx="6.5" cy="17.5" r="3.5"/><circle cx="17.5" cy="6.5" r="3.5"/></svg>骨骼</button>
+  <button id="export" aria-label="导出铃岚透明 PNG" title="导出当前帧的铃岚透明 PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>导出角色</button>
+  <section id="cinema" aria-label="弦光播放器">
+    <div id="stage" role="button" tabindex="0" aria-label="播放或暂停">
+      <canvas id="view" width="1600" height="900" aria-label="铃岚与黑翼鸟灵在黄昏车站相遇">请使用支持 Canvas 的浏览器播放。</canvas>
+      <div id="loading" role="status">正在载入弦光</div>
+    </div>
+    <div class="controls">
+      <div class="seek">
+        <div class="rail"><div id="markers"></div><div id="played"></div></div>
+        <input type="range" id="time" min="0" max="959" step="1" value="0" aria-label="影片进度">
+        <div id="peek" hidden></div>
+      </div>
+      <div class="bar">
+        <button id="play" aria-label="播放" title="播放或暂停 · 空格">
+          <svg class="start" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2l17 10L5 22z"/></svg>
+          <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zm11 0h5v18h-5z"/></svg>
+        </button>
+        <button id="prev" title="上一帧 · ←" aria-label="上一帧"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14m14-14L9 12l10 7z"/></svg></button>
+        <button id="next" title="下一帧 · →" aria-label="下一帧"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l10 7-10 7z"/></svg></button>
+        <button id="sound" aria-pressed="false" aria-label="声音" title="配乐与拟音 · M">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="muted" d="M16 9l6 6m0-6-6 6"/></svg>
+        </button>
+        <div class="clock"><b id="elapsed">00.00</b><span class="duration"> / 16.00 s</span></div>
+        <label class="frame-label" title="输入帧号并回车，范围 0 至 959">F<input id="frame" inputmode="numeric" maxlength="3" value="000" aria-label="帧号，0 至 959"></label>
+        <div class="grow"></div>
+        <button id="repeat" aria-pressed="true" aria-label="循环播放" title="循环播放 · L"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9a3 3 0 0 1 3-3h13l-3-3m3 3-3 3m3 4v2a3 3 0 0 1-3 3H4l3 3m-3-3 3-3"/></svg></button>
+        <label class="rate" title="播放速度">
+          <select id="rate" aria-label="播放速度">
+            <option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="0.75">0.75×</option>
+            <option value="1" selected>1.0×</option><option value="1.5">1.5×</option><option value="2">2.0×</option>
+          </select>
+          <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M2 2l4 4 4-4"/></svg>
+        </label>
+        <button id="full" aria-label="全屏" title="全屏 · F"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="enter" d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/><path class="exit" d="M9 3v6H3m12-6v6h6m-6 12v-6h6m-12 6v-6H3"/></svg></button>
+      </div>
+    </div>
+    <div id="notice" role="status" hidden></div>
+  </section>
+  <nav id="poses" aria-label="跳到关键动作并暂停"></nav>
+</main>
+<audio id="track" preload="auto" loop></audio>
+<script src="src/rig.js"></script>
+<script src="src/custom.js"></script>
+<script src="src/motion.js"></script>
+<script src="src/draw.js"></script>
+<script src="src/fila-motion.js"></script>
+<script src="src/fila-art.js"></script>
+<script src="src/fila-raven.js"></script>
+<script src="src/fila-scene.js"></script>
+<script src="src/fila-player.js"></script>
+</body>
+</html>

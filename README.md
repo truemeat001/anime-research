@@ -1,4 +1,16 @@
-# 2D 骨骼动画研究 · 潮汐之心与 FLUX
+# 2D 骨骼动画研究 · 弦光、潮汐之心与 FLUX
+
+**[完整研究方法与资料索引](docs/research-guide.md)**　从原创立绘、分件和挂点开始，到 3/4 转向、双人接触、光效、声音与逐帧验收。
+
+## 弦光 · FILAMENT
+
+**[观看 16 秒有声成片](output/FILAMENT.mp4) · [动作拆解视频](output/FILAMENT-study.mp4) · [离线播放器](output/FILAMENT.html)**
+
+![铃岚在海上站台对阵黑翼鸟灵](output/FILAMENT-shots.png)
+
+海线信使铃岚挡下鸟灵的俯冲，借两腕的光线解开封印。常态保留 3/4，冲刺切到侧面。下载单个 HTML 文件即可离线观看，按 M 开声音，C 看双人净场，H 跟随铃岚，B 显示骨架。试试逐帧检查从零计数的 F144、F307、F394、F427 和 F720。
+
+[角色设定板](output/FILAMENT-character.png) · [Galgame 参考与实际制作方法](docs/filament.md) · [八张原始图集和生成提示词](docs/filament-prompts.md)
 
 ## 潮汐之心 · TIDEMAKER
 
